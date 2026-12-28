@@ -69,13 +69,36 @@
     "promptPlaceholder": "// 用自然语言输入模拟或预测需求（例.武大若发布撤销肖某处分的公告，会引发什么舆情走向）",
     "engineBadge": "引擎: MiroFish-V1.0",
     "startEngine": "启动引擎",
-    "initializing": "初始化中..."
+    "initializing": "初始化中...",
+    "introDesc": "上传一份文档，描述一个场景，MiroFish 将模拟成千上万的人在社交媒体上的反应。",
+    "quickExamples": "快速示例：",
+    "startHint": "请至少上传一个文件并填写问题后开始。",
+    "examples": {
+      "launch": {
+        "label": "产品发布",
+        "prompt": "我们推出一款新产品，预测受众会如何反应、会出现哪些疑虑、哪些信息最有效。"
+      },
+      "price": {
+        "label": "价格调整",
+        "prompt": "我们下个月涨价15%。现有客户和公众会如何反应？流失客户的风险有多大？"
+      },
+      "news": {
+        "label": "新闻/活动反应",
+        "prompt": "根据文档中的新闻或活动，未来几天舆论会如何演变？哪些群体会主导讨论？"
+      }
+    }
   },
   "main": {
     "layoutGraph": "图谱",
     "layoutSplit": "双栏",
     "layoutWorkbench": "工作台",
-    "stepNames": ["图谱构建", "环境搭建", "开始模拟", "报告生成", "深度互动"]
+    "stepNames": [
+      "图谱构建",
+      "环境搭建",
+      "开始模拟",
+      "报告生成",
+      "深度互动"
+    ]
   },
   "step1": {
     "ontologyGeneration": "本体生成",
@@ -663,5 +686,56 @@
     "llmSelectAgentFailed": "LLM选择Agent失败，使用默认选择: {error}",
     "generateInterviewQuestionsFailed": "生成采访问题失败: {error}",
     "generateInterviewSummaryFailed": "生成采访摘要失败: {error}"
+  },
+  "ui": {
+    "refresh": "刷新",
+    "name": "名称:",
+    "created": "创建时间:",
+    "properties": "属性:",
+    "summary": "摘要:",
+    "labels": "标签:",
+    "selfRelations": "自身关系",
+    "items": "项",
+    "fact": "事实:",
+    "type": "类型:",
+    "episodes": "片段:",
+    "label": "标签:",
+    "validFrom": "生效时间:",
+    "entityTypes": "实体类型",
+    "showEdgeLabels": "显示边标签",
+    "infoPlaza": "信息广场",
+    "availableActions": "可用动作",
+    "topicCommunity": "话题社区",
+    "totalEvents": "事件总数:",
+    "repostedFrom": "转发自",
+    "likedPost": "点赞了帖子，作者",
+    "replyToPost": "回复帖子",
+    "searchQuery": "搜索查询:",
+    "followed": "关注了",
+    "upvoted": "赞同了帖子",
+    "downvoted": "反对了帖子",
+    "actionSkipped": "跳过动作",
+    "waitingAgentActions": "等待Agent动作...",
+    "simulationMonitor": "模拟监控",
+    "predictionReport": "预测报告",
+    "waitingReportAgent": "等待 Report Agent...",
+    "sections": "章节",
+    "elapsed": "耗时",
+    "tools": "工具",
+    "simulation": "模拟",
+    "requirement": "需求",
+    "sectionsPlanned": "个章节已规划",
+    "iteration": "迭代",
+    "sectionGenerated": "章节「{title}」内容已生成",
+    "reportComplete": "报告生成完成",
+    "waitingAgentActivity": "等待Agent活动...",
+    "consoleOutput": "控制台输出",
+    "attributes": "属性",
+    "examples": "示例",
+    "connections": "连接",
+    "genEntityTypes": "生成的实体类型",
+    "genRelationTypes": "生成的关系类型",
+    "systemDashboard": "系统面板",
+    "step": "步骤"
   }
 }

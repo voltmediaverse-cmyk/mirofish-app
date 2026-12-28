@@ -39,6 +39,7 @@ const toggleDropdown = () => {
 const switchLocale = (key) => {
   locale.value = key
   localStorage.setItem('locale', key)
+  localStorage.setItem('localeChosen', '1')
   document.documentElement.lang = key
   open.value = false
 }

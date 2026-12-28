@@ -618,7 +618,7 @@
     <!-- Bottom Info / Logs -->
     <div class="system-logs">
       <div class="log-header">
-        <span class="log-title">SYSTEM DASHBOARD</span>
+        <span class="log-title">{{ $t('ui.systemDashboard') }}</span>
         <span class="log-id">{{ simulationId || 'NO_SIMULATION' }}</span>
       </div>
       <div class="log-content" ref="logContent">
@@ -2619,5 +2619,18 @@ onUnmounted(() => {
 .modal-leave-to .profile-modal {
   transform: scale(0.95) translateY(10px);
   opacity: 0;
+}
+@media (max-width: 768px) {
+  .action-group.dual,
+  .stats-grid,
+  .profiles-list,
+  .config-grid,
+  .agents-cards,
+  .param-group,
+  .platforms-grid,
+  .modal-info-grid,
+  .persona-dimensions {
+    grid-template-columns: 1fr !important;
+  }
 }
 </style>

@@ -14,12 +14,25 @@ for (const path in localeFiles) {
   }
 }
 
-const savedLocale = localStorage.getItem('locale') || 'zh'
+// Español primero en el selector
+const ORDER = ['es', 'en', 'zh']
+availableLocales.sort((a, b) => {
+  const ia = ORDER.indexOf(a.key), ib = ORDER.indexOf(b.key)
+  return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+})
+
+// Español por defecto. Si el idioma guardado no fue elegido a mano (default viejo 'zh'), pasa a 'es'.
+const storedLocale = localStorage.getItem('locale')
+const chosenByUser = localStorage.getItem('localeChosen') === '1'
+const savedLocale = storedLocale && messages[storedLocale] && (chosenByUser || storedLocale !== 'zh')
+  ? storedLocale
+  : 'es'
+localStorage.setItem('locale', savedLocale)
 
 const i18n = createI18n({
   legacy: false,
   locale: savedLocale,
-  fallbackLocale: 'zh',
+  fallbackLocale: ['en', 'zh'],
   messages
 })
 

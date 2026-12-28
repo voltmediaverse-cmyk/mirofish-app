@@ -8,7 +8,7 @@
           <!-- Report Header -->
           <div class="report-header-block">
             <div class="report-meta">
-              <span class="report-tag">Prediction Report</span>
+              <span class="report-tag">{{ $t('ui.predictionReport') }}</span>
               <span class="report-id">ID: {{ reportId || 'REF-2024-X92' }}</span>
             </div>
             <h1 class="main-title">{{ reportOutline.title }}</h1>
@@ -72,7 +72,7 @@
             <div class="waiting-ring"></div>
             <div class="waiting-ring"></div>
           </div>
-          <span class="waiting-text">Waiting for Report Agent...</span>
+          <span class="waiting-text">{{ $t('ui.waitingReportAgent') }}</span>
         </div>
       </div>
 
@@ -2580,5 +2580,32 @@ watch(() => props.simulationId, (newId) => {
 /* English locale: smaller report title */
 html[lang="en"] .report-header-block .main-title {
   font-size: 28px;
+}
+@media (max-width: 768px) {
+  .main-split-layout {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .main-split-layout > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: none !important;
+  }
+  .left-panel.report-style {
+    max-height: none;
+    overflow: visible;
+  }
+  .main-split-layout > *:not(.left-panel) {
+    min-height: 70vh;
+  }
+}
+@media (max-width: 768px) {
+  .tools-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .message-content {
+    max-width: 90% !important;
+  }
 }
 </style>

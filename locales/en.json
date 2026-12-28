@@ -69,13 +69,36 @@
     "promptPlaceholder": "// Describe your simulation or prediction requirement in natural language",
     "engineBadge": "Engine: MiroFish-V1.0",
     "startEngine": "Start Engine",
-    "initializing": "Initializing..."
+    "initializing": "Initializing...",
+    "introDesc": "Upload a document, describe a scenario and MiroFish simulates how thousands of people would react on social media.",
+    "quickExamples": "Quick examples:",
+    "startHint": "Upload at least one file and write your question to start.",
+    "examples": {
+      "launch": {
+        "label": "Product launch",
+        "prompt": "Launch a new product and predict how the audience will react, which concerns will come up and which messages will work best."
+      },
+      "price": {
+        "label": "Price change",
+        "prompt": "We raise our price by 15% next month. How will current customers and the public react, and what is the risk of losing customers?"
+      },
+      "news": {
+        "label": "Reaction to news/campaign",
+        "prompt": "Given the news or campaign in the document, how will public opinion evolve over the next days and which groups will drive the conversation?"
+      }
+    }
   },
   "main": {
     "layoutGraph": "Graph",
     "layoutSplit": "Split",
     "layoutWorkbench": "Workbench",
-    "stepNames": ["Graph Build", "Env Setup", "Run Simulation", "Report Generation", "Deep Interaction"]
+    "stepNames": [
+      "Graph Build",
+      "Env Setup",
+      "Run Simulation",
+      "Report Generation",
+      "Deep Interaction"
+    ]
   },
   "step1": {
     "ontologyGeneration": "Ontology Generation",
@@ -663,5 +686,56 @@
     "llmSelectAgentFailed": "LLM agent selection failed, using default selection: {error}",
     "generateInterviewQuestionsFailed": "Failed to generate interview questions: {error}",
     "generateInterviewSummaryFailed": "Failed to generate interview summary: {error}"
+  },
+  "ui": {
+    "refresh": "Refresh",
+    "name": "Name:",
+    "created": "Created:",
+    "properties": "Properties:",
+    "summary": "Summary:",
+    "labels": "Labels:",
+    "selfRelations": "Self Relations",
+    "items": "items",
+    "fact": "Fact:",
+    "type": "Type:",
+    "episodes": "Episodes:",
+    "label": "Label:",
+    "validFrom": "Valid From:",
+    "entityTypes": "Entity Types",
+    "showEdgeLabels": "Show Edge Labels",
+    "infoPlaza": "Info Plaza",
+    "availableActions": "Available Actions",
+    "topicCommunity": "Topic Community",
+    "totalEvents": "TOTAL EVENTS:",
+    "repostedFrom": "Reposted from",
+    "likedPost": "Liked post by",
+    "replyToPost": "Reply to post",
+    "searchQuery": "Search Query:",
+    "followed": "Followed",
+    "upvoted": "Upvoted post",
+    "downvoted": "Downvoted post",
+    "actionSkipped": "Action skipped",
+    "waitingAgentActions": "Waiting for agent actions...",
+    "simulationMonitor": "SIMULATION MONITOR",
+    "predictionReport": "Prediction Report",
+    "waitingReportAgent": "Waiting for Report Agent...",
+    "sections": "Sections",
+    "elapsed": "Elapsed",
+    "tools": "Tools",
+    "simulation": "Simulation",
+    "requirement": "Requirement",
+    "sectionsPlanned": "sections planned",
+    "iteration": "Iteration",
+    "sectionGenerated": "Section \"{title}\" content generated",
+    "reportComplete": "Report Generation Complete",
+    "waitingAgentActivity": "Waiting for agent activity...",
+    "consoleOutput": "CONSOLE OUTPUT",
+    "attributes": "ATTRIBUTES",
+    "examples": "EXAMPLES",
+    "connections": "CONNECTIONS",
+    "genEntityTypes": "GENERATED ENTITY TYPES",
+    "genRelationTypes": "GENERATED RELATION TYPES",
+    "systemDashboard": "SYSTEM DASHBOARD",
+    "step": "Step"
   }
 }

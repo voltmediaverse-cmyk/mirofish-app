@@ -5,208 +5,139 @@
       <div class="nav-brand">MIROFISH</div>
       <div class="nav-links">
         <LanguageSwitcher />
-        <a href="https://github.com/666ghj/MiroFish" target="_blank" class="github-link">
-          {{ $t('nav.visitGithub') }} <span class="arrow">↗</span>
-        </a>
       </div>
     </nav>
 
     <div class="main-content">
-      <!-- 上半部分：Hero 区域 -->
-      <section class="hero-section">
-        <div class="hero-left">
-          <div class="tag-row">
-            <span class="orange-tag">{{ $t('home.tagline') }}</span>
-            <span class="version-text">{{ $t('home.version') }}</span>
-          </div>
-          
-          <h1 class="main-title">
-            {{ $t('home.heroTitle1') }}<br>
-            <span class="gradient-text">{{ $t('home.heroTitle2') }}</span>
-          </h1>
-          
-          <div class="hero-desc">
-            <p>
-              <i18n-t keypath="home.heroDesc" tag="span">
-                <template #brand><span class="highlight-bold">{{ $t('home.heroDescBrand') }}</span></template>
-                <template #agentScale><span class="highlight-orange">{{ $t('home.heroDescAgentScale') }}</span></template>
-                <template #optimalSolution><span class="highlight-code">{{ $t('home.heroDescOptimalSolution') }}</span></template>
-              </i18n-t>
-            </p>
-            <p class="slogan-text">
-              {{ $t('home.slogan') }}<span class="blinking-cursor">_</span>
-            </p>
-          </div>
-           
-          <div class="decoration-square"></div>
-        </div>
-        
-        <div class="hero-right">
-          <!-- Logo 区域 -->
-          <div class="logo-container">
-            <img src="../assets/logo/MiroFish_logo_left.jpeg" alt="MiroFish Logo" class="hero-logo" />
-          </div>
-          
-          <button class="scroll-down-btn" @click="scrollToBottom">
-            ↓
-          </button>
-        </div>
+      <!-- Intro breve -->
+      <section class="intro-section">
+        <h1 class="main-title intro-title">
+          {{ $t('home.heroTitle1') }}
+          <span class="gradient-text">{{ $t('home.heroTitle2') }}</span>
+        </h1>
+        <p class="intro-desc">{{ $t('home.introDesc') }}</p>
       </section>
 
-      <!-- 下半部分：双栏布局 -->
-      <section class="dashboard-section">
-        <!-- 左栏：状态与步骤 -->
-        <div class="left-panel">
-          <div class="panel-header">
-            <span class="status-dot">■</span> {{ $t('home.systemStatus') }}
-          </div>
-          
-          <h2 class="section-title">{{ $t('home.systemReady') }}</h2>
-          <p class="section-desc">
-            {{ $t('home.systemReadyDesc') }}
-          </p>
-          
-          <!-- 数据指标卡片 -->
-          <div class="metrics-row">
-            <div class="metric-card">
-              <div class="metric-value">{{ $t('home.metricLowCost') }}</div>
-              <div class="metric-label">{{ $t('home.metricLowCostDesc') }}</div>
+      <!-- Bloque de trabajo: subir documento + pregunta + iniciar -->
+      <section class="work-section">
+        <div class="console-box">
+          <!-- 上传区域 -->
+          <div class="console-section">
+            <div class="console-header">
+              <span class="console-label">{{ $t('home.realitySeed') }}</span>
+              <span class="console-meta">{{ $t('home.supportedFormats') }}</span>
             </div>
-            <div class="metric-card">
-              <div class="metric-value">{{ $t('home.metricHighAvail') }}</div>
-              <div class="metric-label">{{ $t('home.metricHighAvailDesc') }}</div>
+
+            <div
+              class="upload-zone"
+              :class="{ 'drag-over': isDragOver, 'has-files': files.length > 0 }"
+              @dragover.prevent="handleDragOver"
+              @dragleave.prevent="handleDragLeave"
+              @drop.prevent="handleDrop"
+              @click="triggerFileInput"
+            >
+              <input
+                ref="fileInput"
+                type="file"
+                multiple
+                accept=".pdf,.md,.txt"
+                @change="handleFileSelect"
+                style="display: none"
+                :disabled="loading"
+              />
+
+              <div v-if="files.length === 0" class="upload-placeholder">
+                <div class="upload-icon">↑</div>
+                <div class="upload-title">{{ $t('home.dragToUpload') }}</div>
+                <div class="upload-hint">{{ $t('home.orBrowse') }}</div>
+              </div>
+
+              <div v-else class="file-list">
+                <div v-for="(file, index) in files" :key="index" class="file-item">
+                  <span class="file-icon">📄</span>
+                  <span class="file-name">{{ file.name }}</span>
+                  <button @click.stop="removeFile(index)" class="remove-btn">×</button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- 项目模拟步骤介绍 (新增区域) -->
-          <div class="steps-container">
-            <div class="steps-header">
-               <span class="diamond-icon">◇</span> {{ $t('home.workflowSequence') }}
+          <!-- 输入区域 -->
+          <div class="console-section">
+            <div class="console-header">
+              <span class="console-label">{{ $t('home.simulationPrompt') }}</span>
             </div>
-            <div class="workflow-list">
-              <div class="workflow-item">
-                <span class="step-num">01</span>
-                <div class="step-info">
-                  <div class="step-title">{{ $t('home.step01Title') }}</div>
-                  <div class="step-desc">{{ $t('home.step01Desc') }}</div>
-                </div>
-              </div>
-              <div class="workflow-item">
-                <span class="step-num">02</span>
-                <div class="step-info">
-                  <div class="step-title">{{ $t('home.step02Title') }}</div>
-                  <div class="step-desc">{{ $t('home.step02Desc') }}</div>
-                </div>
-              </div>
-              <div class="workflow-item">
-                <span class="step-num">03</span>
-                <div class="step-info">
-                  <div class="step-title">{{ $t('home.step03Title') }}</div>
-                  <div class="step-desc">{{ $t('home.step03Desc') }}</div>
-                </div>
-              </div>
-              <div class="workflow-item">
-                <span class="step-num">04</span>
-                <div class="step-info">
-                  <div class="step-title">{{ $t('home.step04Title') }}</div>
-                  <div class="step-desc">{{ $t('home.step04Desc') }}</div>
-                </div>
-              </div>
-              <div class="workflow-item">
-                <span class="step-num">05</span>
-                <div class="step-info">
-                  <div class="step-title">{{ $t('home.step05Title') }}</div>
-                  <div class="step-desc">{{ $t('home.step05Desc') }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 右栏：交互控制台 -->
-        <div class="right-panel">
-          <div class="console-box">
-            <!-- 上传区域 -->
-            <div class="console-section">
-              <div class="console-header">
-                <span class="console-label">{{ $t('home.realitySeed') }}</span>
-                <span class="console-meta">{{ $t('home.supportedFormats') }}</span>
-              </div>
-              
-              <div 
-                class="upload-zone"
-                :class="{ 'drag-over': isDragOver, 'has-files': files.length > 0 }"
-                @dragover.prevent="handleDragOver"
-                @dragleave.prevent="handleDragLeave"
-                @drop.prevent="handleDrop"
-                @click="triggerFileInput"
-              >
-                <input
-                  ref="fileInput"
-                  type="file"
-                  multiple
-                  accept=".pdf,.md,.txt"
-                  @change="handleFileSelect"
-                  style="display: none"
+            <div class="examples-row">
+              <span class="examples-label">{{ $t('home.quickExamples') }}</span>
+              <div class="example-chips">
+                <button
+                  v-for="ex in examples"
+                  :key="ex.key"
+                  type="button"
+                  class="example-chip"
                   :disabled="loading"
-                />
-                
-                <div v-if="files.length === 0" class="upload-placeholder">
-                  <div class="upload-icon">↑</div>
-                  <div class="upload-title">{{ $t('home.dragToUpload') }}</div>
-                  <div class="upload-hint">{{ $t('home.orBrowse') }}</div>
-                </div>
-                
-                <div v-else class="file-list">
-                  <div v-for="(file, index) in files" :key="index" class="file-item">
-                    <span class="file-icon">📄</span>
-                    <span class="file-name">{{ file.name }}</span>
-                    <button @click.stop="removeFile(index)" class="remove-btn">×</button>
-                  </div>
-                </div>
+                  @click="useExample(ex.key)"
+                >
+                  {{ $t('home.examples.' + ex.key + '.label') }}
+                </button>
               </div>
             </div>
-
-            <!-- 分割线 -->
-            <div class="console-divider">
-              <span>{{ $t('home.inputParams') }}</span>
+            <div class="input-wrapper">
+              <textarea
+                v-model="formData.simulationRequirement"
+                class="code-input"
+                :placeholder="$t('home.promptPlaceholder')"
+                rows="5"
+                :disabled="loading"
+              ></textarea>
             </div>
+          </div>
 
-            <!-- 输入区域 -->
-            <div class="console-section">
-              <div class="console-header">
-                <span class="console-label">{{ $t('home.simulationPrompt') }}</span>
-              </div>
-              <div class="input-wrapper">
-                <textarea
-                  v-model="formData.simulationRequirement"
-                  class="code-input"
-                  :placeholder="$t('home.promptPlaceholder')"
-                  rows="6"
-                  :disabled="loading"
-                ></textarea>
-                <div class="model-badge">{{ $t('home.engineBadge') }}</div>
-              </div>
-            </div>
-
-            <!-- 启动按钮 -->
-            <div class="console-section btn-section">
-              <button 
-                class="start-engine-btn"
-                @click="startSimulation"
-                :disabled="!canSubmit || loading"
-              >
-                <span v-if="!loading">{{ $t('home.startEngine') }}</span>
-                <span v-else>{{ $t('home.initializing') }}</span>
-                <span class="btn-arrow">→</span>
-              </button>
-            </div>
+          <!-- 启动按钮 -->
+          <div class="console-section btn-section">
+            <button
+              class="start-engine-btn"
+              @click="startSimulation"
+              :disabled="!canSubmit || loading"
+            >
+              <span v-if="!loading">{{ $t('home.startEngine') }}</span>
+              <span v-else>{{ $t('home.initializing') }}</span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <p v-if="!canSubmit && !loading" class="start-hint">{{ $t('home.startHint') }}</p>
           </div>
         </div>
       </section>
 
       <!-- 历史项目数据库 -->
       <HistoryDatabase />
+
+      <!-- Cómo funciona -->
+      <section class="about-section">
+        <div class="hero-desc">
+          <p>
+            <i18n-t keypath="home.heroDesc" tag="span">
+              <template #brand><span class="highlight-bold">{{ $t('home.heroDescBrand') }}</span></template>
+              <template #agentScale><span class="highlight-orange">{{ $t('home.heroDescAgentScale') }}</span></template>
+              <template #optimalSolution><span class="highlight-code">{{ $t('home.heroDescOptimalSolution') }}</span></template>
+            </i18n-t>
+          </p>
+        </div>
+        <div class="steps-container">
+          <div class="steps-header">
+            <span class="diamond-icon">◇</span> {{ $t('home.workflowSequence') }}
+          </div>
+          <div class="workflow-list">
+            <div v-for="n in ['01','02','03','04','05']" :key="n" class="workflow-item">
+              <span class="step-num">{{ n }}</span>
+              <div class="step-info">
+                <div class="step-title">{{ $t('home.step' + n + 'Title') }}</div>
+                <div class="step-desc">{{ $t('home.step' + n + 'Desc') }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -216,8 +147,17 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import HistoryDatabase from '../components/HistoryDatabase.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
+import { useI18n } from 'vue-i18n'
 
 const router = useRouter()
+const { t } = useI18n()
+
+// Ejemplos rápidos para guiar a usuarios nuevos
+const examples = [{ key: 'launch' }, { key: 'price' }, { key: 'news' }]
+const useExample = (key) => {
+  if (loading.value) return
+  formData.value.simulationRequirement = t('home.examples.' + key + '.prompt')
+}
 
 // 表单数据
 const formData = ref({
@@ -894,60 +834,190 @@ const startSimulation = () => {
     margin-bottom: 20px;
   }
 }
+.intro-section {
+  margin-bottom: 32px;
+}
+
+.intro-title {
+  font-size: 2.6rem !important;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+.intro-desc {
+  font-size: 1.05rem;
+  color: #555;
+  line-height: 1.6;
+  max-width: 720px;
+}
+
+.work-section {
+  max-width: 900px;
+  margin-bottom: 60px;
+}
+
+.examples-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+
+.examples-label {
+  font-size: 0.8rem;
+  color: #666;
+  font-family: var(--font-mono);
+}
+
+.example-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.example-chip {
+  border: 1px solid #DDD;
+  background: #FFF;
+  color: #111;
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.example-chip:hover:not(:disabled) {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.start-hint {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.about-section {
+  border-top: 1px solid var(--border);
+  margin-top: 60px;
+  padding-top: 40px;
+  max-width: 900px;
+}
+
+.about-section .hero-desc {
+  margin-bottom: 30px;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0 16px;
+  }
+  .main-content {
+    padding: 24px 16px 40px;
+  }
+  .intro-section {
+    margin-bottom: 20px;
+  }
+  .intro-title {
+    font-size: 1.9rem !important;
+    letter-spacing: -0.5px;
+  }
+  .intro-desc {
+    font-size: 1rem;
+  }
+  .console-box {
+    padding: 4px;
+  }
+  .console-section {
+    padding: 14px 12px;
+  }
+  .console-header {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+  }
+  .upload-zone {
+    height: 150px;
+  }
+  .code-input {
+    font-size: 16px;
+    padding: 14px;
+    min-height: 130px;
+  }
+  .example-chip {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+  .remove-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .start-engine-btn {
+    min-height: 56px;
+    padding: 16px;
+    font-size: 1rem;
+  }
+  .about-section {
+    margin-top: 40px;
+    padding-top: 28px;
+  }
+}
 </style>
 
 <style>
 /* English locale adjustments (unscoped to target html[lang]) */
-html[lang="en"] .main-title {
+html:not([lang="zh"]) .main-title {
   font-size: 3.5rem;
   font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: -1px;
 }
 
-html[lang="en"] .hero-desc {
+html:not([lang="zh"]) .hero-desc {
   text-align: left;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: 0;
 }
 
-html[lang="en"] .slogan-text {
+html:not([lang="zh"]) .slogan-text {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: 0;
 }
 
-html[lang="en"] .tag-row {
+html:not([lang="zh"]) .tag-row {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-html[lang="en"] .navbar .nav-links {
+html:not([lang="zh"]) .navbar .nav-links {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* Left pane: system status + workflow */
-html[lang="en"] .status-section {
+html:not([lang="zh"]) .status-section {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-html[lang="en"] .status-section .status-ready {
+html:not([lang="zh"]) .status-section .status-ready {
   font-size: 1.6rem;
 }
 
-html[lang="en"] .status-section .metric-value {
+html:not([lang="zh"]) .status-section .metric-value {
   font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 1.4rem;
 }
 
-html[lang="en"] .workflow-list .step-title {
+html:not([lang="zh"]) .workflow-list .step-title {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-html[lang="en"] .workflow-list .step-desc {
+html:not([lang="zh"]) .workflow-list .step-desc {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 0.72rem !important;
   line-height: 1.4 !important;
 }
 
-html[lang="en"] .workflow-list {
+html:not([lang="zh"]) .workflow-list {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 </style>

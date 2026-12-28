@@ -75,4 +75,42 @@ onBeforeUnmount(() => {
 button {
   font-family: inherit;
 }
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+/* Mobile-first: textos legibles, inputs sin zoom en iOS/Android, toques cómodos */
+@media (max-width: 768px) {
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+  #app {
+    overflow-x: hidden;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select {
+    min-height: 44px;
+  }
+  /* Espacio seguro para que el botón de cuenta flotante no tape texto */
+  .home-container,
+  .report-content-wrapper,
+  .main-split-layout,
+  .content-area {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}
 </style>

@@ -230,4 +230,26 @@ input:focus {
 .footer a {
   color: #ff7a45;
 }
+@media (max-width: 768px) {
+  .auth-screen {
+    padding: 16px;
+    align-items: flex-start;
+    padding-top: 10vh;
+  }
+  .auth-card {
+    padding: 28px 20px 22px;
+  }
+  .tabs button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  input,
+  button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .hint {
+    font-size: 14px;
+  }
+}
 </style>

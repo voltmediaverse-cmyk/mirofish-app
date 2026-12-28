@@ -1,5 +1,12 @@
 <template>
-  <div class="session-badge" v-if="user">
+  <div class="session-badge" :class="{ expanded: menuOpen }" v-if="user">
+    <button
+      type="button"
+      class="badge-toggle"
+      :aria-expanded="menuOpen"
+      aria-label="Cuenta"
+      @click="menuOpen = !menuOpen"
+    >{{ initial }}</button>
     <span class="email" :title="user.email">{{ user.email }}</span>
     <span class="plan" :class="'plan-' + user.plan">{{ planLabel }}</span>
     <button v-if="isAdmin" type="button" class="link" @click="openAdmin">Usuarios</button>
@@ -69,6 +76,9 @@ const planLabel = computed(() => {
 })
 
 const showAdmin = ref(false)
+// En móvil el badge queda como un botón chico que se despliega al tocarlo
+const menuOpen = ref(false)
+const initial = computed(() => (user.value?.email || '?').charAt(0).toUpperCase())
 const users = ref([])
 const busy = ref(false)
 const adminError = ref('')
@@ -168,6 +178,7 @@ async function doLogout() {
   padding: 0 2px;
 }
 .link:hover { text-decoration: underline; }
+.badge-toggle { display: none; }
 .link.small { font-size: 11px; }
 .admin-overlay {
   position: fixed;
@@ -237,6 +248,50 @@ th { color: #888; font-weight: 400; text-transform: uppercase; font-size: 10px; 
 .muted { color: #777; }
 @media (max-width: 560px) {
   .add-form { grid-template-columns: 1fr; }
-  .email { max-width: 120px; }
+}
+@media (max-width: 768px) {
+  .session-badge {
+    left: auto;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+    flex-direction: row-reverse;
+  }
+  .badge-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid #2c2c2c;
+    background: rgba(10, 10, 10, 0.9);
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+  .session-badge > :not(.badge-toggle) { display: none; }
+  .session-badge.expanded {
+    left: 12px;
+    gap: 10px;
+    padding: 6px 6px 6px 12px;
+    background: rgba(10, 10, 10, 0.94);
+    border: 1px solid #2c2c2c;
+    font-size: 13px;
+  }
+  .session-badge.expanded > * { display: inline-flex; }
+  .session-badge.expanded .email { display: block; flex: 1; min-width: 0; max-width: none; }
+  .session-badge.expanded .link { min-height: 44px; padding: 0 8px; font-size: 14px; }
+  .admin-panel { max-height: 90vh; padding: 16px; }
+  .add-form input,
+  .add-form select { font-size: 16px; min-height: 44px; }
+  .add-form button { min-height: 44px; }
+  .close { min-width: 44px; min-height: 44px; }
 }
 </style>

@@ -24,7 +24,7 @@
         <LanguageSwitcher />
         <div class="step-divider"></div>
         <div class="workflow-step">
-          <span class="step-num">Step 5/5</span>
+          <span class="step-num">{{ $t('ui.step') }} 5/5</span>
           <span class="step-name">{{ $tm('main.stepNames')[4] }}</span>
         </div>
         <div class="step-divider"></div>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import { watch as watchMobileLayout } from 'vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -84,7 +85,12 @@ const props = defineProps({
 })
 
 // Layout State - 默认切换到工作台视角
-const viewMode = ref('workbench')
+const isMobile = () => typeof window !== 'undefined' && window.innerWidth <= 768
+const viewMode = ref(isMobile() ? 'workbench' : 'workbench')
+// En móvil no se usa la vista dividida: se alterna entre Grafo y Panel
+watchMobileLayout(viewMode, (mode) => {
+  if (mode === 'split' && isMobile()) viewMode.value = 'workbench'
+})
 
 // Data State
 const currentReportId = ref(route.params.reportId)
@@ -351,5 +357,46 @@ onMounted(() => {
 
 .panel-wrapper.left {
   border-right: 1px solid #EAEAEA;
+}
+/* Mobile: 1 columna, tabs Grafo/Panel */
+@media (max-width: 768px) {
+  .app-header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .header-center {
+    position: static;
+    transform: none;
+    order: 3;
+    width: 100%;
+  }
+  .view-switcher {
+    width: 100%;
+  }
+  .switch-btn {
+    flex: 1;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .switch-btn:nth-child(2) {
+    display: none;
+  }
+  .header-right {
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .step-divider,
+  .workflow-step .step-name {
+    display: none;
+  }
+  .panel-wrapper {
+    transition: none;
+  }
+  .panel-wrapper.left {
+    border-right: none;
+  }
 }
 </style>
