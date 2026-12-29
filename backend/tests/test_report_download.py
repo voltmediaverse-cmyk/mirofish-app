@@ -4,7 +4,8 @@ import pymupdf
 import pytest
 
 from app import create_app
-from app.services.report_agent import Report, ReportManager, ReportStatus
+from app.api.report import build_report_download_filename
+from app.services.report_agent import Report, ReportManager, ReportOutline, ReportStatus
 
 REPORT_ID = "report_download123"
 MARKDOWN = """# Predicción para España
@@ -54,7 +55,7 @@ def test_download_report_pdf_spanish(client):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF-")
-    assert response.headers["Content-Disposition"] == f'attachment; filename="ensayia-{REPORT_ID}.pdf"'
+    assert response.headers["Content-Disposition"] == 'attachment; filename="ensayia-prediccion-para-espana.pdf"'
     text = _text(response.data)
     for expected in [
         "ENSAYIA · INFORME DE SIMULACIÓN",
@@ -90,7 +91,7 @@ def test_download_report_markdown(client, query):
     assert response.status_code == 200
     assert response.data.decode("utf-8") == MARKDOWN
     assert response.headers["Content-Disposition"].startswith("attachment;")
-    assert f"{REPORT_ID}.md" in response.headers["Content-Disposition"]
+    assert response.headers["Content-Disposition"] == 'attachment; filename="ensayia-prediccion-para-espana.md"'
 
 
 def test_download_pdf_without_markdown_file(client):
@@ -124,3 +125,68 @@ def test_download_multipage_and_other_languages(client):
                 assert word[0] >= 0 and word[2] <= page.rect.width
                 assert word[1] >= 0 and word[3] <= page.rect.height
         assert "中文报告" in "".join(page.get_text() for page in doc)
+
+
+@pytest.mark.parametrize("query,ext", [("?format=pdf", "pdf"), ("?format=md", "md"), ("", "md")])
+@pytest.mark.parametrize("source", ["outline", "heading"])
+def test_download_filename_uses_spanish_title(client, tmp_path, query, ext, source):
+    report = ReportManager.get_report(REPORT_ID)
+    title = "Predicción de futuro: ¿conviene lanzar el curso? Ñandú"
+    if source == "outline":
+        report.outline = ReportOutline(title=title, summary="", sections=[])
+    else:
+        report.outline = None
+        report.markdown_content = f"Introducción\n\n## Sección\n\n# {title}\n\nContenido del informe.\n"
+    ReportManager.save_report(report)
+
+    response = client.get(f"/api/report/{REPORT_ID}/download{query}")
+    assert response.status_code == 200
+    expected = f"ensayia-prediccion-de-futuro-conviene-lanzar-el-curso-nandu.{ext}"
+    assert response.headers["Content-Disposition"] == f'attachment; filename="{expected}"'
+    assert REPORT_ID not in response.headers["Content-Disposition"]
+    if ext == "pdf":
+        assert response.data.startswith(b"%PDF-")
+
+
+@pytest.mark.parametrize("query,ext,has_file", [
+    ("?format=pdf", "pdf", True),
+    ("?format=md", "md", True),
+    ("", "md", True),
+    ("?format=pdf", "pdf", False),
+    ("?format=md", "md", False),
+])
+@pytest.mark.parametrize("title", [None, "", "   ", "¿? !!! 你好"])
+def test_download_filename_falls_back_to_report_id(client, query, ext, has_file, title):
+    report = ReportManager.get_report(REPORT_ID)
+    report.outline = None if title is None else ReportOutline(title=title, summary="", sections=[])
+    report.markdown_content = "Contenido sin título.\n\n## Sección secundaria\n"
+    ReportManager.save_report(report)
+    if not has_file:
+        os.remove(ReportManager._get_report_markdown_path(REPORT_ID))
+
+    response = client.get(f"/api/report/{REPORT_ID}/download{query}")
+    assert response.status_code == 200
+    assert response.headers["Content-Disposition"] == f'attachment; filename="ensayia-{REPORT_ID}.{ext}"'
+
+
+@pytest.mark.parametrize("query,ext", [("?format=pdf", "pdf"), ("?format=md", "md")])
+def test_download_empty_outline_uses_markdown_heading(client, query, ext):
+    report = ReportManager.get_report(REPORT_ID)
+    report.outline = ReportOutline(title="  ", summary="", sections=[])
+    ReportManager.save_report(report)
+    response = client.get(f"/api/report/{REPORT_ID}/download{query}")
+    assert response.status_code == 200
+    assert response.headers["Content-Disposition"] == f'attachment; filename="ensayia-prediccion-para-espana.{ext}"'
+
+
+@pytest.mark.parametrize("ext", ["pdf", "md"])
+def test_download_filename_truncates_at_word_boundary(ext):
+    title = "Canal propio de desarrollo personal para adultos hispanohablantes que buscan mejorar sus hábitos"
+    filename = build_report_download_filename(title, REPORT_ID, ext)
+    slug = filename[len("ensayia-"):-len(f".{ext}")]
+    assert filename == f"ensayia-{slug}.{ext}"
+    assert 0 < len(slug) <= 60
+    assert not slug.endswith("-")
+    assert slug == "canal-propio-de-desarrollo-personal-para-adultos"
+    assert build_report_download_filename("a" * 100, REPORT_ID, ext) == f"ensayia-{'a' * 60}.{ext}"
+    assert build_report_download_filename('Prueba"\r\n../../archivo\\', REPORT_ID, ext) == f"ensayia-prueba-archivo.{ext}"

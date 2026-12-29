@@ -4,6 +4,8 @@ Report API路由
 """
 
 import os
+import re
+import unicodedata
 import traceback
 import threading
 from flask import request, jsonify, send_file
@@ -514,6 +516,41 @@ def list_reports():
         }), 500
 
 
+def build_report_download_filename(title, report_id, ext):
+    """Create a safe, readable download filename from the analysis title."""
+    ext = ext.lstrip('.')
+    normalized = unicodedata.normalize('NFKD', title if isinstance(title, str) else '')
+    ascii_title = normalized.encode('ascii', 'ignore').decode('ascii').lower()
+    slug = re.sub(r'[^a-z0-9]+', '-', ascii_title).strip('-')
+    if len(slug) > 60:
+        cut = slug[:60]
+        if slug[60] != '-' and '-' in cut:
+            cut = cut.rsplit('-', 1)[0]
+        slug = cut.strip('-')
+    if not slug:
+        from werkzeug.utils import secure_filename
+        slug = secure_filename(str(report_id)) or 'informe'
+    return f"ensayia-{slug}.{ext}"
+
+
+def _report_download_title(report, markdown_content):
+    outline = getattr(report, 'outline', None)
+    title = outline.get('title') if isinstance(outline, dict) else getattr(outline, 'title', None)
+    if isinstance(title, str) and title.strip():
+        return title.strip()
+    in_fence = False
+    for line in (markdown_content or '').splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            match = re.match(r'^ {0,3}#[ \t]+(.+?)\s*$', line)
+            if match:
+                return re.sub(r'[ \t]+#+[ \t]*$', '', match.group(1)).strip()
+    return ''
+
+
 @report_bp.route('/<report_id>/download', methods=['GET'])
 def download_report(report_id: str):
     """
@@ -533,16 +570,17 @@ def download_report(report_id: str):
         md_path = ReportManager._get_report_markdown_path(report_id)
         download_format = request.args.get('format', 'md').strip().lower()
 
+        has_md_file = os.path.exists(md_path)
+        if has_md_file:
+            with open(md_path, 'r', encoding='utf-8') as md_file:
+                markdown_content = md_file.read()
+        else:
+            markdown_content = report.markdown_content or ''
+        title = _report_download_title(report, markdown_content)
+
         if download_format == 'pdf':
             import io
-            from werkzeug.utils import secure_filename
             from ..utils.report_pdf import render_report_pdf
-
-            if os.path.exists(md_path):
-                with open(md_path, 'r', encoding='utf-8') as md_file:
-                    markdown_content = md_file.read()
-            else:
-                markdown_content = report.markdown_content or ''
 
             pdf_bytes = render_report_pdf(
                 markdown_content,
@@ -550,7 +588,7 @@ def download_report(report_id: str):
                 date=report.completed_at or report.created_at or None,
                 title=report.outline.title if report.outline and not markdown_content else None,
             )
-            filename = f"ensayia-{secure_filename(report_id) or 'informe'}.pdf"
+            filename = build_report_download_filename(title, report_id, 'pdf')
             response = send_file(
                 io.BytesIO(pdf_bytes),
                 mimetype='application/pdf',
@@ -561,25 +599,28 @@ def download_report(report_id: str):
             response.headers['Cache-Control'] = 'private, no-store'
             return response
 
-        if not os.path.exists(md_path):
+        filename = build_report_download_filename(title, report_id, 'md')
+        if not has_md_file:
             # 如果MD文件不存在，生成一个临时文件
             import tempfile
             with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False) as f:
                 f.write(report.markdown_content)
                 temp_path = f.name
-            
-            return send_file(
+
+            response = send_file(
                 temp_path,
                 as_attachment=True,
-                download_name=f"{report_id}.md"
+                download_name=filename
             )
-        
-        return send_file(
-            md_path,
-            as_attachment=True,
-            download_name=f"{report_id}.md"
-        )
-        
+        else:
+            response = send_file(
+                md_path,
+                as_attachment=True,
+                download_name=filename
+            )
+        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response
+
     except Exception as e:
         logger.error(f"下载报告失败: {str(e)}")
         return jsonify({

@@ -92,7 +92,7 @@ def create_app(config_class=Config):
         for o in os.environ.get("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
         if o.strip()
     ]
-    CORS(app, resources={r"/api/*": {"origins": cors_origins}}, supports_credentials=True)
+    CORS(app, resources={r"/api/*": {"origins": cors_origins}}, supports_credentials=True, expose_headers=["Content-Disposition"])
 
     # Autenticación: base SQLite persistente + bootstrap del admin gratis
     from .services import auth_service

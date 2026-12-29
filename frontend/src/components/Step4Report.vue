@@ -2203,6 +2203,39 @@ const stopPolling = () => {
 }
 
 // Downloads
+const slugifyReportTitle = (title) => {
+  if (typeof title !== 'string') return ''
+  let slug = title.normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x00-\x7F]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  if (slug.length > 60) {
+    const cut = slug.slice(0, 60)
+    slug = slug[60] !== '-' && cut.includes('-') ? cut.slice(0, cut.lastIndexOf('-')) : cut
+  }
+  return slug.replace(/^-+|-+$/g, '')
+}
+
+const filenameFromDisposition = (disposition) => {
+  if (!disposition) return ''
+  let filename = ''
+  const extended = disposition.match(/(?:^|;)\s*filename\*\s*=\s*UTF-8'[^']*'([^;]+)/i)
+  if (extended) {
+    try {
+      filename = decodeURIComponent(extended[1].trim().replace(/^"|"$/g, ''))
+    } catch {
+      filename = ''
+    }
+  }
+  if (!filename) {
+    const plain = disposition.match(/(?:^|;)\s*filename\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;]+))/i)
+    if (plain) filename = (plain[1] !== undefined ? plain[1].replace(/\\(.)/g, '$1') : plain[2]).trim()
+  }
+  return filename.replace(/[\\/\x00-\x1f\x7f]/g, '').trim()
+}
+
 const downloadingFormat = ref('')
 const downloadError = ref('')
 const canDownloadReport = computed(() => Boolean(
@@ -2221,6 +2254,17 @@ const downloadReport = async (format) => {
   downloadError.value = ''
   let objectUrl = ''
   const link = document.createElement('a')
+  let localTitle = typeof reportOutline.value?.title === 'string' ? reportOutline.value.title.trim() : ''
+  if (!localTitle) {
+    for (const content of Object.values(generatedSections.value || {})) {
+      if (typeof content !== 'string') continue
+      const heading = content.match(/^ {0,3}#[ \t]+(.+?)\s*$/m)
+      if (heading) {
+        localTitle = heading[1].trim()
+        break
+      }
+    }
+  }
   try {
     const response = await fetch(
       `${API_BASE_URL}/api/report/${encodeURIComponent(id)}/download?format=${format}`,
@@ -2241,7 +2285,17 @@ const downloadReport = async (format) => {
     const blob = await response.blob()
     objectUrl = URL.createObjectURL(blob)
     link.href = objectUrl
-    link.download = `ensayia-${id}.${format}`
+    let filename = filenameFromDisposition(response.headers.get('Content-Disposition'))
+    if (!filename) {
+      if (!localTitle && format === 'md') {
+        const markdown = await blob.text()
+        const heading = markdown.match(/^ {0,3}#[ \t]+(.+?)\s*$/m)
+        if (heading) localTitle = heading[1].trim()
+      }
+      const slug = slugifyReportTitle(localTitle)
+      filename = `ensayia-${slug || id}.${format}`
+    }
+    link.download = filename
     document.body.appendChild(link)
     link.click()
   } catch (err) {
