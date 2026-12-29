@@ -143,3 +143,23 @@ def test_fallback_outline_is_also_actionable():
     outline = agent.plan_outline()
     assert [s.title for s in outline.sections] == TITLES["es"]
     assert not CJK.search(outline.title + outline.summary)
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_each_section_prompt_is_limited_to_its_own_content(index):
+    agent = make_agent("es")
+    agent.llm.chat_json.return_value = {"title": "Informe", "summary": "Resumen", "sections": []}
+    outline = agent.plan_outline()
+    agent._chat = MagicMock(side_effect=[
+        tool("quick_search"), tool("quick_search"), tool("quick_search"),
+        "Final Answer: Contenido de prueba.",
+    ])
+    agent._execute_tool = MagicMock(return_value="Sin interacciones registradas.")
+    agent._generate_section_react(section=outline.sections[index], outline=outline, previous_sections=[])
+    system, user = agent._chat.call_args_list[0].kwargs["messages"][:2]
+    lines = ra.REPORT_STRUCTURE_INSTRUCTIONS.splitlines()
+    for other, line in enumerate(lines):
+        instruction = line.split(":** ", 1)[1]
+        assert (instruction in system["content"]) == (other == index)
+    assert f"escribí solamente la sección «{TITLES['es'][index]}»" in user["content"]
+    assert user["content"].endswith(language_directive("es"))

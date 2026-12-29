@@ -916,7 +916,7 @@ def _localized_react_templates(language):
             'Escribí ahora el contenido de la sección con la información obtenida, empezando con "Final Answer:".'
         ),
         "unused": "\n💡 Todavía no usaste: {unused_list}. Probá herramientas distintas para obtener varios ángulos.",
-        "force_final": "Se alcanzó el límite de llamadas a herramientas. Escribí \"Final Answer:\" ahora y generá el contenido completo de la sección según la estructura obligatoria, sin inventar evidencia y con las recomendaciones accionables que correspondan.",
+        "force_final": "Se alcanzó el límite de llamadas a herramientas. Escribí \"Final Answer:\" ahora y generá el contenido completo de la sección según la estructura obligatoria, escribiendo exclusivamente la sección actual, sin inventar evidencia y con las recomendaciones accionables que correspondan.",
     }
 
 
@@ -1366,6 +1366,28 @@ class ReportAgent:
             section_title=section.title,
             tools_description=self._get_tools_description(),
         )
+        # Cada llamada escribe solo su sección: enviar todo el esquema hacía que
+        # el modelo repitiera el informe completo dentro de una misma sección.
+        for index, titles in enumerate(DECISION_REPORT_SECTIONS):
+            if section.title in titles:
+                instruction = REPORT_STRUCTURE_INSTRUCTIONS.splitlines()[index]
+                instruction = instruction.split(":** ", 1)[1]
+                scope = (
+                    "Esta respuesta debe contener EXCLUSIVAMENTE la sección "
+                    + section.title + ".\n"
+                    + "Contenido de esta sección: " + instruction + "\n"
+                    + "Las demás secciones se generan por separado. No desarrolles, "
+                    + "resumas ni enumeres el contenido de otras secciones, y no "
+                    + "repitas sus títulos. Terminá cuando completes esta sección.\n"
+                    + (
+                        "El resumen ejecutivo debe ser breve: un veredicto, el nivel de señal "
+                        "y la separación entre documento base y audiencia, en unos pocos párrafos."
+                        if index == 0 else
+                        "Construí sobre las secciones anteriores sin volver a presentarlas."
+                    )
+                )
+                system_prompt = system_prompt.replace(REPORT_STRUCTURE_INSTRUCTIONS, scope)
+                break
         system_prompt = apply_language_directive(system_prompt, self.language)
         react = _localized_react_templates(self.language)
 
@@ -1383,6 +1405,12 @@ class ReportAgent:
         user_prompt = SECTION_USER_PROMPT_TEMPLATE.format(
             previous_content=previous_content,
             section_title=section.title,
+        )
+        user_prompt += "\n\n" + pick(
+            self.language,
+            f"Importante: escribí solamente la sección «{section.title}». No escribas las otras secciones del informe.",
+            f"Important: write only the section '{section.title}'. Do not write the other sections of the report.",
+            f"重要：只撰写「{section.title}」这一章节，不要撰写报告的其他章节。",
         )
         user_prompt = apply_language_directive(user_prompt, self.language)
 
