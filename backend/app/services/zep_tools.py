@@ -1118,6 +1118,10 @@ class ZepToolsService:
 
 返回JSON格式的子问题列表。"""
 
+        _lang = detect_content_language(simulation_requirement, query)
+        system_prompt = apply_language_directive(system_prompt, _lang)
+        user_prompt = apply_language_directive(user_prompt, _lang)
+
         try:
             response = self.llm.chat_json(
                 messages=[
