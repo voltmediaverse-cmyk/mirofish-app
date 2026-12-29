@@ -321,6 +321,7 @@ def generate_ontology():
         # 创建项目
         project = ProjectManager.create_project(name=project_name)
         project.simulation_requirement = simulation_requirement
+        project.fast_mode = fast_mode
         logger.info(f"创建项目: {project.project_id}")
         
         # 保存文件并提取文本

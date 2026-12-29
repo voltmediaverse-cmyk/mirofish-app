@@ -1593,6 +1593,26 @@ def start_simulation():
                 "error": "force must be a JSON boolean",
             }), 400
 
+        # Modo rápido: si el cliente no pidió un tope, limitar las rondas
+        # para que la corrida termine en pocos minutos.
+        if max_rounds is None:
+            try:
+                sim_for_mode = SimulationManager().get_simulation(simulation_id)
+                project_for_mode = (
+                    ProjectManager.get_project(sim_for_mode.project_id)
+                    if sim_for_mode and getattr(sim_for_mode, "project_id", None)
+                    else None
+                )
+                if project_for_mode and getattr(project_for_mode, "fast_mode", False):
+                    max_rounds = 24
+                    logger.info(
+                        "Modo rápido: limitando simulación %s a %s rondas",
+                        simulation_id,
+                        max_rounds,
+                    )
+            except Exception:
+                logger.exception("No se pudo aplicar el tope de rondas del modo rápido")
+
         # 验证 max_rounds 参数
         if max_rounds is not None:
             try:

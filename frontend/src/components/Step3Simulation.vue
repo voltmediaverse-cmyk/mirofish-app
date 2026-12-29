@@ -688,11 +688,54 @@ watch(() => props.systemLogs?.length, () => {
   })
 })
 
-onMounted(() => {
-  addLog(t('log.step3Init'))
-  if (props.simulationId) {
-    doStartSimulation()
+const EXISTING_RUN_STATUSES = new Set(['running', 'stopping', 'paused', 'completed', 'stopped', 'failed'])
+
+const hasExistingRun = (data) => {
+  if (!data) return false
+  if (EXISTING_RUN_STATUSES.has(data.runner_status)) return true
+  if ((data.total_actions_count || 0) > 0) return true
+  if ((data.current_round || 0) > 0) return true
+  return false
+}
+
+const attachToExistingRun = (data) => {
+  runStatus.value = data || {}
+  const status = data?.runner_status
+  fetchRunStatusDetail()
+  if (status === 'failed') {
+    phase.value = 2
+    emit('update-status', 'error')
+    return
   }
+  if (status === 'completed' || status === 'stopped') {
+    phase.value = 2
+    emit('update-status', 'completed')
+    return
+  }
+  // running / stopping / paused, o ya hay acciones guardadas: seguir el estado actual
+  phase.value = 1
+  emit('update-status', 'processing')
+  startStatusPolling()
+  startDetailPolling()
+}
+
+onMounted(async () => {
+  addLog(t('log.step3Init'))
+  if (!props.simulationId) return
+
+  // Recargar /simulation/:id/start no debe reiniciar una corrida existente.
+  try {
+    const res = await getRunStatus(props.simulationId)
+    const data = res?.success ? res.data : null
+    if (hasExistingRun(data)) {
+      attachToExistingRun(data)
+      return
+    }
+  } catch (err) {
+    console.warn('No se pudo consultar el estado antes de iniciar:', err)
+  }
+
+  doStartSimulation()
 })
 
 onUnmounted(() => {
