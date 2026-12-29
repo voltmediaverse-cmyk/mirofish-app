@@ -1049,6 +1049,17 @@ class ReportAgent:
         
         logger.info(t('report.agentInitDone', graphId=graph_id, simulationId=simulation_id))
     
+    def _chat(self, messages, temperature: float = 0.5, max_tokens: int = 16000):
+        """Llama al LLM con margen para modelos de razonamiento; si igual se agota el límite, reintenta sin tope."""
+        try:
+            return self.llm.chat(messages=messages, temperature=temperature, max_tokens=max_tokens)
+        except Exception as error:
+            text = str(error).lower()
+            if "max_tokens" in text or "output limit" in text:
+                logger.warning("LLM output limit reached; retrying without max_tokens")
+                return self.llm.chat(messages=messages, temperature=temperature, max_tokens=None)
+            raise
+
     def _define_tools(self) -> Dict[str, Dict[str, Any]]:
         """定义可用工具"""
         lang = getattr(self, "language", "zh")
@@ -1479,10 +1490,9 @@ class ReportAgent:
                 )
             
             # 调用LLM
-            response = self.llm.chat(
+            response = self._chat(
                 messages=messages,
                 temperature=0.5,
-                max_tokens=4096
             )
 
             # 检查 LLM 返回是否为 None（API 异常或内容为空）
@@ -1698,10 +1708,10 @@ class ReportAgent:
         logger.warning(t('report.sectionMaxIter', title=section.title))
         messages.append({"role": "user", "content": react["force_final"]})
         
-        response = self.llm.chat(
+        response = self._chat(
             messages=messages,
             temperature=0.5,
-            max_tokens=4096
+            max_tokens=16000
         )
 
         # 检查强制收尾时 LLM 返回是否为 None
@@ -2028,7 +2038,7 @@ class ReportAgent:
         max_iterations = 2  # 减少迭代轮数
         
         for iteration in range(max_iterations):
-            response = self.llm.chat(
+            response = self._chat(
                 messages=messages,
                 temperature=0.5
             )
@@ -2072,7 +2082,7 @@ class ReportAgent:
             })
         
         # 达到最大迭代，获取最终响应
-        final_response = self.llm.chat(
+        final_response = self._chat(
             messages=messages,
             temperature=0.5
         )

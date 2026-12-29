@@ -21,6 +21,7 @@ from queue import Queue
 from ..config import Config
 from ..utils.logger import get_logger
 from ..utils.locale import get_locale, set_locale
+from ..utils.language import pick
 from ..utils.zep import (
     ZEP_HTTP_REQUEST_TIMEOUT_SECONDS,
     ZEP_INGESTION_WAIT_TIMEOUT_SECONDS,
@@ -1726,7 +1727,7 @@ class SimulationRunner:
         ipc_client = SimulationIPCClient(sim_dir)
 
         if not ipc_client.check_env_alive():
-            raise ValueError(f"模拟环境未运行或已关闭，无法执行Interview: {simulation_id}")
+            raise ValueError(pick(get_locale(), f"El entorno de simulación no está en ejecución o ya se cerró; no se puede entrevistar: {simulation_id}", f"The simulation environment is not running or has been closed; cannot interview: {simulation_id}", f"模拟环境未运行或已关闭，无法执行Interview: {simulation_id}"))
 
         logger.info(f"发送Interview命令: simulation_id={simulation_id}, agent_id={agent_id}, platform={platform}")
 
@@ -1788,7 +1789,7 @@ class SimulationRunner:
         ipc_client = SimulationIPCClient(sim_dir)
 
         if not ipc_client.check_env_alive():
-            raise ValueError(f"模拟环境未运行或已关闭，无法执行Interview: {simulation_id}")
+            raise ValueError(pick(get_locale(), f"El entorno de simulación no está en ejecución o ya se cerró; no se puede entrevistar: {simulation_id}", f"The simulation environment is not running or has been closed; cannot interview: {simulation_id}", f"模拟环境未运行或已关闭，无法执行Interview: {simulation_id}"))
 
         logger.info(f"发送批量Interview命令: simulation_id={simulation_id}, count={len(interviews)}, platform={platform}")
 
