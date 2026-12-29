@@ -117,7 +117,40 @@
     "fastModeLabel": "快速模式（总结长文档）",
     "fastModeHint": "如果文档较长，AI 会在构建受众前先总结：等待更短、成本更低。",
     "reuseAudienceLink": "或复用已创建的受众",
-    "reuseAudienceHint": "选择已有受众并提出新问题，无需重新构建关系地图。"
+    "reuseAudienceHint": "选择已有受众并提出新问题，无需重新构建关系地图。",
+    "testModeLabel": "你想测试什么？",
+    "testModeHint": "选择一种模式，从一个具体的问题开始。你随时可以修改问题。",
+    "modeRecommended": "推荐",
+    "compareLabel": "写下要比较的两个选项",
+    "optionALabel": "选项 A",
+    "optionBLabel": "选项 B",
+    "optionAPlaceholder": "在这里粘贴选项 A：标题、广告、价格或落地页文字。",
+    "optionBPlaceholder": "在这里粘贴选项 B：你想比较的另一个版本。",
+    "compareContextLabel": "背景或目标人群（可选）",
+    "compareContextPlaceholder": "例如：想帮孩子安排学习时间的家长",
+    "compareDocTitle": "A 与 B 对比",
+    "modes": {
+      "compare": {
+        "title": "比较 A 与 B",
+        "desc": "两个标题、广告、价格或文案：哪个更好，为什么。",
+        "question": "比较选项 A 和选项 B：你会选哪个，为什么放弃另一个，什么顾虑会让你不买或不点击？"
+      },
+      "offer": {
+        "title": "挑出我的方案或落地页的问题",
+        "desc": "在发布前了解真实客户为什么犹豫。",
+        "question": "请像真实客户一样回答：什么让你不想购买，哪部分听起来不可信或令人困惑，发布前你会改什么？"
+      },
+      "change": {
+        "title": "模拟一项变化",
+        "desc": "涨价、条款变化或新品发布。",
+        "question": "面对这项变化，哪些人群会抱怨或离开，哪些人会接受，怎样调整能减少阻力？"
+      },
+      "free": {
+        "title": "自由模式",
+        "desc": "上传文档或粘贴文字，并写下你自己的问题。",
+        "question": ""
+      }
+    }
   },
   "main": {
     "layoutGraph": "关系地图",

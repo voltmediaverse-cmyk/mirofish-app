@@ -377,8 +377,127 @@ class SimulationConfigGenerator:
             generation_reasoning=" | ".join(reasoning_parts)
         )
         
+        # Alinear agent_configs con los perfiles guardados (incluye los arquetipos
+        # de audiencia real inyectados por oasis_profile_generator).
+        params = self.align_agent_configs_with_profiles(params, simulation_id)
+
         logger.info(f"模拟配置生成完成: {len(params.agent_configs)} 个Agent配置")
         
+        return params
+
+    def _load_saved_profiles(self, simulation_id: str) -> List[Dict[str, Any]]:
+        """Lee los perfiles ya guardados de la simulación (Reddit JSON o Twitter CSV)."""
+        import csv
+        import os
+
+        sim_dir = os.path.join(Config.OASIS_SIMULATION_DATA_DIR, simulation_id)
+        reddit_path = os.path.join(sim_dir, "reddit_profiles.json")
+        twitter_path = os.path.join(sim_dir, "twitter_profiles.csv")
+        try:
+            if os.path.exists(reddit_path):
+                with open(reddit_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                return data if isinstance(data, list) else []
+            if os.path.exists(twitter_path):
+                with open(twitter_path, "r", encoding="utf-8", newline="") as f:
+                    return list(csv.DictReader(f))
+        except Exception as e:
+            logger.warning(f"No se pudieron leer los perfiles guardados de {simulation_id}: {e}")
+        return []
+
+    def align_agent_configs_with_profiles(
+        self,
+        params: SimulationParameters,
+        simulation_id: str,
+        saved_profiles: Optional[List[Dict[str, Any]]] = None,
+    ) -> SimulationParameters:
+        """Garantiza un agent_config por cada perfil guardado, con agent_id == índice.
+
+        Los perfiles arquetipo de audiencia (inyectados después de generar los
+        perfiles desde el grafo) reciben una configuración activa para que
+        participen en las rondas. También ajusta agents_per_hour para que sea
+        coherente con el número total de agentes.
+        """
+        from .oasis_profile_generator import AUDIENCE_ARCHETYPE_TYPE
+
+        if saved_profiles is None:
+            saved_profiles = self._load_saved_profiles(simulation_id)
+        if not saved_profiles:
+            return params
+
+        by_id = {cfg.agent_id: cfg for cfg in params.agent_configs}
+        aligned: List[AgentActivityConfig] = []
+        added = 0
+        for idx, prof in enumerate(saved_profiles):
+            if not isinstance(prof, dict):
+                continue
+            raw_id = prof.get("user_id", idx)
+            try:
+                pid = int(raw_id)
+            except (TypeError, ValueError):
+                pid = idx
+            # Los archivos guardados no conservan source_entity_*; los perfiles agregados
+            # (arquetipos) son los que quedan después de los agent_configs de entidades.
+            is_extra = idx >= len(params.agent_configs)
+            is_archetype = is_extra or (prof.get("source_entity_type") or "") == AUDIENCE_ARCHETYPE_TYPE or str(
+                prof.get("source_entity_uuid") or ""
+            ).startswith("archetype:")
+            existing = by_id.get(idx)
+            if existing is not None and not is_archetype:
+                existing.agent_id = idx
+                aligned.append(existing)
+                continue
+            name = prof.get("name") or prof.get("username") or f"Agent_{idx}"
+            uuid = prof.get("source_entity_uuid") or ""
+            if not uuid:
+                uname = str(prof.get("username") or "")
+                for key in ("skeptic", "price_sensitive", "fast_scroller", "demanding_buyer"):
+                    prefix = {"skeptic": "cliente_esceptico", "price_sensitive": "comprador_precio",
+                              "fast_scroller": "usuario_apurado", "demanding_buyer": "comprador_exigente"}[key]
+                    if uname.startswith(prefix):
+                        uuid = f"archetype:{key}"
+            stance = "neutral"
+            sentiment = 0.0
+            activity = 0.85
+            if "skeptic" in uuid:
+                stance, sentiment = "opposing", -0.4
+            elif "price_sensitive" in uuid:
+                stance, sentiment = "opposing", -0.2
+            elif "demanding_buyer" in uuid:
+                stance, sentiment = "supportive", 0.2
+            aligned.append(AgentActivityConfig(
+                agent_id=idx,
+                entity_uuid=uuid or f"archetype:{idx}",
+                entity_name=name,
+                entity_type=AUDIENCE_ARCHETYPE_TYPE if is_archetype else (prof.get("source_entity_type") or "Person"),
+                activity_level=activity,
+                posts_per_hour=0.6,
+                comments_per_hour=1.6,
+                active_hours=list(range(8, 24)),
+                response_delay_min=1,
+                response_delay_max=20,
+                sentiment_bias=sentiment,
+                stance=stance,
+                influence_weight=1.0,
+            ))
+            added += 1
+
+        if not aligned:
+            return params
+
+        # Si faltaban configs de entidades (p. ej. perfiles sin user_id legible), conservar las originales.
+        params.agent_configs = aligned
+        total = len(aligned)
+        tc = params.time_config
+        if added:
+            # Dar lugar a que los arquetipos participen: subir el máximo al menos a la cantidad agregada + base.
+            tc.agents_per_hour_max = max(tc.agents_per_hour_max, min(total, tc.agents_per_hour_min + added))
+        if tc.agents_per_hour_max > total:
+            tc.agents_per_hour_max = total
+        if tc.agents_per_hour_min > tc.agents_per_hour_max:
+            tc.agents_per_hour_min = max(1, tc.agents_per_hour_max)
+        if added:
+            logger.info(f"Se agregaron {added} configuraciones de agentes de audiencia real (total {total})")
         return params
     
     def _build_context(
@@ -692,6 +811,7 @@ class SimulationConfigGenerator:
 - 描述舆论发展方向
 - 设计初始帖子内容，**每个帖子必须指定 poster_type（发布者类型）**
 
+- Los posts iniciales deben presentar la propuesta, oferta, anuncio o las opciones a comparar tal como las vería un cliente, en lenguaje claro. Las reacciones esperadas deben venir de clientes reales hablando en primera persona y con lenguaje cotidiano, sin repetir párrafos del documento base ni tono de consultor corporativo.
 **重要**: poster_type 必须从上面的"可用实体类型"中选择，这样初始帖子才能分配给合适的 Agent 发布。
 例如：官方声明应由 Official/University 类型发布，新闻由 MediaOutlet 发布，学生观点由 Student 发布。
 
@@ -850,6 +970,8 @@ class SimulationConfigGenerator:
 - **媒体**（MediaOutlet）：活跃度中(0.4-0.6)，全天活动(8-23)，响应快(5-30分钟)，影响力高(2.0-2.5)
 - **个人**（Student/Person/Alumni）：活跃度高(0.6-0.9)，主要晚间活动(18-23)，响应快(1-15分钟)，影响力低(0.8-1.2)
 - **公众人物/专家**：活跃度中(0.4-0.6)，影响力中高(1.5-2.0)
+
+Todos los agentes representan personas reales de la audiencia: deben hablar en primera persona, con lenguaje cotidiano y directo, y expresar objeciones concretas. No deben repetir párrafos del documento base ni hablar como consultores corporativos.
 
 返回JSON格式（不要markdown）：
 {{

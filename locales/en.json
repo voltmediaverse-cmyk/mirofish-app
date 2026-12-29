@@ -117,7 +117,40 @@
     "fastModeLabel": "Fast mode (summarize long documents)",
     "fastModeHint": "If the document is long, AI summarizes it before building the audience: less waiting and lower cost.",
     "reuseAudienceLink": "Or reuse an audience you already created",
-    "reuseAudienceHint": "Choose an audience you already created and ask another question without uploading the document again."
+    "reuseAudienceHint": "Choose an audience you already created and ask another question without uploading the document again.",
+    "testModeLabel": "What do you want to test?",
+    "testModeHint": "Pick a mode to start with a concrete question. You can always edit it.",
+    "modeRecommended": "Recommended",
+    "compareLabel": "Write the two options to compare",
+    "optionALabel": "Option A",
+    "optionBLabel": "Option B",
+    "optionAPlaceholder": "Paste option A here: a title, ad, price or landing page text.",
+    "optionBPlaceholder": "Paste option B here: the other variant you want to compare.",
+    "compareContextLabel": "Context or audience (optional)",
+    "compareContextPlaceholder": "E.g. parents looking to organize their kids' study time",
+    "compareDocTitle": "A vs. B comparison",
+    "modes": {
+      "compare": {
+        "title": "Compare A vs. B",
+        "desc": "Two titles, ads, prices or texts: which one wins and why.",
+        "question": "Compare Option A vs. Option B: which one do you choose, why do you discard the other, and what objection would stop you from buying or clicking?"
+      },
+      "offer": {
+        "title": "Tear down my offer or landing",
+        "desc": "Find out what stops a real customer before you launch.",
+        "question": "Act like a real customer: what stops you from buying, what part sounds unconvincing or confusing, and what would you change before launch?"
+      },
+      "change": {
+        "title": "Simulate a change",
+        "desc": "Price increases, policy changes or launches.",
+        "question": "Which profiles would complain or leave because of this change, which ones would accept it, and what adjustment would reduce the friction?"
+      },
+      "free": {
+        "title": "Free",
+        "desc": "Upload a document or paste text and write your own question.",
+        "question": ""
+      }
+    }
   },
   "main": {
     "layoutGraph": "Relationship map",

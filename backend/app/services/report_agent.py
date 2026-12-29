@@ -561,7 +561,17 @@ REPORT_EVIDENCE_RULES = """**Evidencia y recomendaciones**
 - La falta de reacciones no significa aprobación ni rechazo. Una simulación es una señal orientativa, no una medición estadística del mercado real.
 - Si hubo pocas interacciones o no hubo entrevistas, decilo con transparencia en una sola línea (principalmente en el resumen ejecutivo, sin repetirlo en cada sección) y enfocá las recomendaciones y alternativas en lo que sí surgió y en lo que falta validar. Si no hay respuestas de entrevistas, no escribas citas para reemplazarlas.
 - Las indicaciones de mejora, las alternativas y el próximo paso deben usar criterio práctico y de negocio para sintetizar recomendaciones accionables, apoyadas en la evidencia y en los vacíos detectados. Está permitido y se exige usar ese criterio para proponerlas. Presentalas como propuestas (por ejemplo, "Podrías probar..."), nunca como hechos ocurridos ni como citas de la audiencia, y no inventes cifras para justificarlas.
-- Escribí en lenguaje simple y directo, sin jerga técnica, para que el lector pueda tomar una decisión."""
+- Escribí en lenguaje simple y directo, sin jerga técnica, para que el lector pueda tomar una decisión.
+
+**Regla anti-eco**
+- Está prohibido repetir o parafrasear extensamente el documento base, la oferta o el requisito de la simulación. El documento base solo sirve como contexto breve.
+- Priorizá las objeciones literales y concretas de los perfiles simulados: qué palabra, promesa, precio, título o detalle frenó a cada perfil, y qué perfil lo dijo. Si un perfil habló con sus propias palabras, usá esas palabras (como cita real) en vez de reformular el documento.
+- Si la audiencia simulada solo repitió el documento base o casi no reaccionó, decilo y no rellenes el informe con el contenido del documento.
+
+**Regla de ganador claro en comparaciones A vs. B**
+- Cuando la simulación compare dos o más opciones (A vs. B, variantes de título, anuncio, precio, landing o texto), el **Resumen ejecutivo y veredicto** debe declarar explícitamente **qué opción ganó** (o si hubo **empate técnico** por falta de señal o por reacciones parejas), **por qué perdió la otra** y **qué ajuste concreto haría aún más fuerte a la ganadora**.
+- Basá el ganador en las reacciones y objeciones observadas de los perfiles, no en lo que promete cada opción en el documento. Si no hay señal suficiente para elegir, declaralo como empate técnico y explicá qué prueba haría falta.
+"""
 
 DECISION_REPORT_SECTIONS = (
     (
@@ -646,7 +656,17 @@ Usá exactamente las 4 secciones obligatorias, en el orden indicado:
 2. Reacción de la audiencia: qué funcionó y qué frenó.
 3. Riesgos, puntos ciegos e indicaciones de mejora.
 4. Alternativas y próximo paso sugerido.
-Adaptá la descripción de cada sección a este escenario, conservando los títulos, traducidos solo si el idioma del informe no es español."""
+Adaptá la descripción de cada sección a este escenario, conservando los títulos, traducidos solo si el idioma del informe no es español.
+
+
+**Regla anti-eco**
+- Está prohibido repetir o parafrasear extensamente el documento base, la oferta o el requisito de la simulación. El documento base solo sirve como contexto breve.
+- Priorizá las objeciones literales y concretas de los perfiles simulados: qué palabra, promesa, precio, título o detalle frenó a cada perfil, y qué perfil lo dijo. Si un perfil habló con sus propias palabras, usá esas palabras (como cita real) en vez de reformular el documento.
+- Si la audiencia simulada solo repitió el documento base o casi no reaccionó, decilo y no rellenes el informe con el contenido del documento.
+
+**Regla de ganador claro en comparaciones A vs. B**
+- Cuando la simulación compare dos o más opciones (A vs. B, variantes de título, anuncio, precio, landing o texto), el **Resumen ejecutivo y veredicto** debe declarar explícitamente **qué opción ganó** (o si hubo **empate técnico** por falta de señal o por reacciones parejas), **por qué perdió la otra** y **qué ajuste concreto haría aún más fuerte a la ganadora**.
+- Basá el ganador en las reacciones y objeciones observadas de los perfiles, no en lo que promete cada opción en el documento. Si no hay señal suficiente para elegir, declaralo como empate técnico y explicá qué prueba haría falta."""
 )
 
 # ── 章节生成 prompt ──

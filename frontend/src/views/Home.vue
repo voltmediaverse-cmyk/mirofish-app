@@ -23,7 +23,75 @@
       <!-- Bloque de trabajo: subir documento + pregunta + iniciar -->
       <section class="work-section">
         <div class="console-box">
+          <!-- Modo de prueba guiado -->
+          <div class="console-section mode-section">
+            <div class="console-header">
+              <span class="console-label" id="test-mode-label">{{ $t('home.testModeLabel') }}</span>
+            </div>
+            <p class="mode-hint">{{ $t('home.testModeHint') }}</p>
+            <div class="mode-grid" role="tablist" aria-labelledby="test-mode-label">
+              <button
+                v-for="mode in testModes"
+                :key="mode.key"
+                type="button"
+                role="tab"
+                class="mode-card"
+                :class="{ active: testMode === mode.key, recommended: mode.key === 'compare' }"
+                :aria-selected="testMode === mode.key"
+                :disabled="loading"
+                @click="selectTestMode(mode.key)"
+              >
+                <span class="mode-card-title">{{ $t('home.modes.' + mode.key + '.title') }}</span>
+                <span v-if="mode.key === 'compare'" class="mode-badge">{{ $t('home.modeRecommended') }}</span>
+                <span class="mode-card-desc">{{ $t('home.modes.' + mode.key + '.desc') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Comparar A vs. B -->
+          <div v-if="testMode === 'compare'" class="console-section">
+            <div class="console-header">
+              <span class="console-label">{{ $t('home.compareLabel') }}</span>
+            </div>
+            <div class="compare-grid">
+              <label class="compare-field">
+                <span class="compare-field-label">{{ $t('home.optionALabel') }}</span>
+                <textarea
+                  v-model="optionA"
+                  class="compare-text"
+                  rows="4"
+                  :placeholder="$t('home.optionAPlaceholder')"
+                  :disabled="loading"
+                  @input="syncCompareQuestion"
+                ></textarea>
+              </label>
+              <label class="compare-field">
+                <span class="compare-field-label">{{ $t('home.optionBLabel') }}</span>
+                <textarea
+                  v-model="optionB"
+                  class="compare-text"
+                  rows="4"
+                  :placeholder="$t('home.optionBPlaceholder')"
+                  :disabled="loading"
+                  @input="syncCompareQuestion"
+                ></textarea>
+              </label>
+            </div>
+            <label class="compare-field compare-context">
+              <span class="compare-field-label">{{ $t('home.compareContextLabel') }}</span>
+              <input
+                v-model="compareContext"
+                type="text"
+                class="paste-title"
+                :placeholder="$t('home.compareContextPlaceholder')"
+                :disabled="loading"
+                maxlength="300"
+              />
+            </label>
+          </div>
+
           <!-- 上传区域 -->
+          <template v-if="testMode !== 'compare'">
           <div class="console-section">
             <div class="console-header">
               <span class="console-label">{{ $t('home.realitySeed') }}</span>
@@ -117,6 +185,8 @@
               <div class="paste-meta">{{ $t('home.pasteCharCount', { count: pasteText.trim().length }) }}</div>
             </div>
           </div>
+
+          </template>
 
           <!-- 输入区域 -->
           <div class="console-section">
@@ -285,9 +355,75 @@ const { t } = useI18n()
 
 // Ejemplos rápidos para guiar a usuarios nuevos
 const examples = [{ key: 'launch' }, { key: 'price' }, { key: 'news' }]
+
+// Modo de prueba guiado: 'compare' | 'offer' | 'change' | 'free'
+const testModes = [{ key: 'compare' }, { key: 'offer' }, { key: 'change' }, { key: 'free' }]
+const testMode = ref('free')
+const optionA = ref('')
+const optionB = ref('')
+const compareContext = ref('')
+// Última pregunta sugerida por un modo, para no pisar lo que el usuario escribió
+const lastSuggestedQuestion = ref('')
+
+const modeQuestion = (mode) => {
+  if (mode === 'compare') return t('home.modes.compare.question')
+  if (mode === 'offer') return t('home.modes.offer.question')
+  if (mode === 'change') return t('home.modes.change.question')
+  return ''
+}
+
+const selectTestMode = (mode) => {
+  if (loading.value) return
+  testMode.value = mode
+  const current = formData.value.simulationRequirement.trim()
+  const suggested = modeQuestion(mode)
+  const canReplace = current === '' || current === lastSuggestedQuestion.value.trim()
+  if (mode === 'free') {
+    if (current !== '' && current === lastSuggestedQuestion.value.trim()) {
+      formData.value.simulationRequirement = ''
+    }
+    lastSuggestedQuestion.value = ''
+    return
+  }
+  if (canReplace) {
+    formData.value.simulationRequirement = suggested
+    lastSuggestedQuestion.value = suggested
+  }
+}
+
+const syncCompareQuestion = () => {
+  if (testMode.value !== 'compare') return
+  const current = formData.value.simulationRequirement.trim()
+  if (optionA.value.trim() && optionB.value.trim() && (current === '' || current === lastSuggestedQuestion.value.trim())) {
+    const suggested = modeQuestion('compare')
+    formData.value.simulationRequirement = suggested
+    lastSuggestedQuestion.value = suggested
+  }
+}
+
+const buildComparisonFile = () => {
+  const context = compareContext.value.trim()
+  const lines = [
+    '# ' + t('home.compareDocTitle'),
+    '',
+    '## ' + t('home.optionALabel'),
+    '',
+    optionA.value.trim(),
+    '',
+    '## ' + t('home.optionBLabel'),
+    '',
+    optionB.value.trim(),
+    ''
+  ]
+  if (context) {
+    lines.push('## ' + t('home.compareContextLabel'), '', context, '')
+  }
+  return new File([lines.join('\n')], 'comparacion-a-vs-b.md', { type: 'text/markdown', lastModified: Date.now() })
+}
 const useExample = (key) => {
   if (loading.value) return
   formData.value.simulationRequirement = t('home.examples.' + key + '.prompt')
+  lastSuggestedQuestion.value = ''
 }
 
 // 表单数据
@@ -332,6 +468,7 @@ const fileInput = ref(null)
 
 // 计算属性:是否可以提交
 const hasSource = computed(() => {
+  if (testMode.value === 'compare') return optionA.value.trim() !== '' && optionB.value.trim() !== ''
   if (sourceMode.value === 'paste') return pasteText.value.trim() !== ''
   return files.value.length > 0 && !converting.value
 })
@@ -518,7 +655,9 @@ const scrollToBottom = () => {
 const startSimulation = () => {
   if (!canSubmit.value || loading.value) return
   
-  const uploadFiles = sourceMode.value === 'paste' ? [buildPastedFile()] : files.value
+  const uploadFiles = testMode.value === 'compare'
+    ? [buildComparisonFile()]
+    : (sourceMode.value === 'paste' ? [buildPastedFile()] : files.value)
 
   // 存储待上传的数据
   import('../store/pendingUpload.js').then(({ setPendingUpload }) => {
@@ -1610,6 +1749,67 @@ const startSimulation = () => {
   }
 }
 .plan-note { margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
+
+.mode-hint { margin: 0 0 12px; color: #444; font-size: 0.95rem; line-height: 1.45; }
+.mode-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mode-card {
+  min-height: 88px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  border: 1.5px solid #D4D4D4;
+  border-radius: 10px;
+  background: #FFF;
+  color: #111;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+.mode-card:hover { border-color: #111; }
+.mode-card.active { border-color: #0F172A; background: #0F172A; color: #FFF; }
+.mode-card.recommended:not(.active) { border-color: #0E7490; }
+.mode-card-title { font-weight: 700; font-size: 0.98rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mode-card-desc { font-size: 0.82rem; line-height: 1.35; color: #444; overflow-wrap: anywhere; }
+.mode-card.active .mode-card-desc { color: #E5E7EB; }
+.mode-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #CFFAFE;
+  color: #155E75;
+}
+.mode-card.active .mode-badge { background: #67E8F9; color: #083344; }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.compare-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.compare-field-label { font-weight: 700; font-size: 0.95rem; color: #111; }
+.compare-text {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid #CFCFCF;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: #111;
+  resize: vertical;
+}
+.compare-context { margin-top: 12px; }
+.compare-context .paste-title { width: 100%; box-sizing: border-box; min-height: 44px; }
+@media (max-width: 768px) {
+  .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare-grid { grid-template-columns: minmax(0, 1fr); }
+  .mode-card { min-height: 96px; }
+  .compare-text { font-size: 16px; }
+}
+
 .plan-note a { text-decoration: underline; }
 </style>
 

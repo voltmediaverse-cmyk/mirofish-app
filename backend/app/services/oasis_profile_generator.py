@@ -203,6 +203,309 @@ class OasisAgentProfile:
         }
 
 
+AUDIENCE_ARCHETYPE_TYPE = "AudienceArchetype"
+
+# Marca que identifica la instrucción de estilo ya aplicada (evita duplicarla).
+_VOICE_MARKER = "[estilo-audiencia-real]"
+
+_VOICE_RULES = {
+    "es": (
+        f"{_VOICE_MARKER} Reglas de voz: hablá siempre en primera persona, con lenguaje cotidiano, "
+        "directo y breve, como una persona real comentando en redes (por ejemplo: \"no pagaría esto sin ver...\", "
+        "\"ese título me da pereza\", \"¿y esto qué tiene de distinto?\"). Decí qué te gusta, qué te frena y por qué, "
+        "con palabras concretas. PROHIBIDO copiar o repetir párrafos, frases textuales o listas del documento base, "
+        "y PROHIBIDO hablar como consultor, analista o vocero corporativo."
+    ),
+    "en": (
+        f"{_VOICE_MARKER} Voice rules: always speak in the first person, with everyday, direct and short language, "
+        "like a real person commenting on social media (for example: \"I wouldn't pay for this without seeing...\", "
+        "\"that title makes me lazy\", \"what makes this different?\"). Say what you like, what holds you back and why, "
+        "in concrete words. DO NOT copy or repeat paragraphs, verbatim sentences or lists from the source document, "
+        "and DO NOT talk like a consultant, analyst or corporate spokesperson."
+    ),
+    "zh": (
+        f"{_VOICE_MARKER} 表达规则：始终用第一人称，使用日常、直接、简短的语言，像真实用户在社交媒体上评论一样"
+        "（例如：“没看到实际效果我不会付钱”、“这个标题让我没兴趣点开”）。具体说出你喜欢什么、什么让你犹豫以及原因。"
+        "禁止复制或重复基础文档中的段落、原句或列表，禁止像顾问、分析师或企业发言人那样说话。"
+    ),
+}
+
+
+def audience_voice_rule(language: Optional[str] = None) -> str:
+    """Instrucción de estilo para que los agentes hablen como audiencia real."""
+    from ..utils.language import normalize_language, DEFAULT_LANGUAGE
+    lang = normalize_language(language) or DEFAULT_LANGUAGE
+    return _VOICE_RULES.get(lang, _VOICE_RULES[DEFAULT_LANGUAGE])
+
+
+# Cada arquetipo: clave, palabras que indican que ya existe un perfil equivalente,
+# y textos por idioma (nombre, bio, persona, profesión, temas).
+_ARCHETYPES = [
+    {
+        "key": "skeptic",
+        "username": "cliente_esceptico",
+        "aliases": [
+            "escéptic", "esceptic", "abogado del diablo", "skeptic", "devil's advocate", "怀疑",
+        ],
+        "stance": "opposing",
+        "sentiment_bias": -0.4,
+        "activity_level": 0.85,
+        "text": {
+            "es": {
+                "name": "Cliente escéptico",
+                "bio": "No me creo las promesas lindas hasta ver pruebas reales.",
+                "persona": (
+                    "Soy un cliente escéptico y hago de abogado del diablo. Desconfío de las promesas vagas como "
+                    "\"resultados garantizados\" o \"revolucionario\", leo la letra chica y pregunto qué prueba real hay "
+                    "de que esto funcione: casos concretos, opiniones de clientes, garantías o devoluciones. "
+                    "Si algo suena demasiado bueno, lo digo sin vueltas."
+                ),
+                "profession": "Cliente potencial",
+                "topics": ["confianza", "pruebas reales", "garantías"],
+            },
+            "en": {
+                "name": "Skeptical customer",
+                "bio": "I don't buy nice promises until I see real proof.",
+                "persona": (
+                    "I'm a skeptical customer and I play devil's advocate. I distrust vague promises like "
+                    "\"guaranteed results\" or \"revolutionary\", I read the fine print and I ask what real proof there is "
+                    "that this works: concrete cases, customer reviews, guarantees or refunds. "
+                    "If something sounds too good to be true, I say so plainly."
+                ),
+                "profession": "Potential customer",
+                "topics": ["trust", "real proof", "guarantees"],
+            },
+            "zh": {
+                "name": "怀疑型客户",
+                "bio": "没有真实证据之前，我不相信漂亮的承诺。",
+                "persona": (
+                    "我是一个怀疑型客户，喜欢唱反调。我不相信“保证效果”“革命性”这类空泛承诺，会看清细节条款，"
+                    "并追问到底有什么真实证据证明它有效：具体案例、客户评价、保障或退款。如果听起来好得不真实，我会直接说出来。"
+                ),
+                "profession": "潜在客户",
+                "topics": ["信任", "真实证据", "保障"],
+            },
+        },
+    },
+    {
+        "key": "price_sensitive",
+        "username": "comprador_precio",
+        "aliases": [
+            "sensible al precio", "cuida el bolsillo", "price-sensitive", "price sensitive", "budget", "价格敏感", "在意价格",
+        ],
+        "stance": "opposing",
+        "sentiment_bias": -0.2,
+        "activity_level": 0.8,
+        "text": {
+            "es": {
+                "name": "Comprador sensible al precio",
+                "bio": "Antes de pagar comparo precios y busco alternativas más baratas.",
+                "persona": (
+                    "Soy un comprador que cuida mucho el bolsillo. Antes de pagar comparo con alternativas gratis o más "
+                    "baratas, miro si hay versión gratuita, descuentos o competencia. Si el valor que percibo no justifica "
+                    "el precio, no compro y lo digo: \"por esa plata prefiero...\"."
+                ),
+                "profession": "Comprador",
+                "topics": ["precio", "alternativas baratas", "relación calidad-precio"],
+            },
+            "en": {
+                "name": "Price-sensitive buyer",
+                "bio": "Before paying I compare prices and look for cheaper alternatives.",
+                "persona": (
+                    "I'm a buyer who watches every dollar. Before paying I compare against free or cheaper alternatives, "
+                    "and I check for a free version, discounts or competitors. If the value I see doesn't justify the price, "
+                    "I don't buy and I say it: \"for that money I'd rather...\"."
+                ),
+                "profession": "Buyer",
+                "topics": ["price", "cheaper alternatives", "value for money"],
+            },
+            "zh": {
+                "name": "价格敏感型买家",
+                "bio": "付钱之前我会比价，找更便宜的替代方案。",
+                "persona": (
+                    "我是一个很在意花钱的买家。付款前我会和免费或更便宜的替代方案比较，看看有没有免费版、折扣或竞争对手。"
+                    "如果我觉得价值配不上价格，我就不买，并且会直说：“花这个钱我宁愿……”。"
+                ),
+                "profession": "买家",
+                "topics": ["价格", "便宜的替代品", "性价比"],
+            },
+        },
+    },
+    {
+        "key": "fast_scroller",
+        "username": "usuario_apurado",
+        "aliases": [
+            "apurad", "scroll", "pasa de largo", "fast scroller", "impatient", "快速浏览", "没耐心",
+        ],
+        "stance": "neutral",
+        "sentiment_bias": 0.0,
+        "activity_level": 0.75,
+        "text": {
+            "es": {
+                "name": "Usuario apurado en redes",
+                "bio": "Scrolleo rápido: en 3 segundos decido si me quedo o sigo de largo.",
+                "persona": (
+                    "Soy un usuario apurado que scrollea rápido en redes. En 3 segundos decido si un título, anuncio o "
+                    "landing me frena o sigo de largo. Rechazo los textos largos, la jerga y lo que no se entiende de un "
+                    "vistazo. Si no me queda claro qué ofrecen y para qué, paso de largo."
+                ),
+                "profession": "Usuario de redes sociales",
+                "topics": ["títulos", "anuncios", "primera impresión"],
+            },
+            "en": {
+                "name": "Hurried social media user",
+                "bio": "I scroll fast: in 3 seconds I decide to stop or keep going.",
+                "persona": (
+                    "I'm a hurried user who scrolls fast on social media. In 3 seconds I decide whether a title, ad or "
+                    "landing page stops me or I keep scrolling. I reject long texts, jargon and anything I can't grasp at a "
+                    "glance. If it's not clear what they offer and what for, I move on."
+                ),
+                "profession": "Social media user",
+                "topics": ["titles", "ads", "first impression"],
+            },
+            "zh": {
+                "name": "匆忙刷屏的用户",
+                "bio": "我刷得很快：3 秒内决定停下还是划走。",
+                "persona": (
+                    "我是一个在社交平台上快速刷屏的用户。3 秒内我就决定一个标题、广告或落地页能不能让我停下。"
+                    "我讨厌长篇文字、术语和一眼看不懂的内容。如果看不出他们提供什么、有什么用，我就直接划走。"
+                ),
+                "profession": "社交媒体用户",
+                "topics": ["标题", "广告", "第一印象"],
+            },
+        },
+    },
+    {
+        "key": "demanding_buyer",
+        "username": "comprador_exigente",
+        "aliases": [
+            "exigente", "demanding", "interested but", "挑剔", "要求高",
+        ],
+        "stance": "supportive",
+        "sentiment_bias": 0.2,
+        "activity_level": 0.85,
+        "text": {
+            "es": {
+                "name": "Comprador interesado pero exigente",
+                "bio": "Tengo el problema y podría comprar hoy, si me queda todo claro.",
+                "persona": (
+                    "Soy un comprador interesado pero exigente: tengo el problema y podría comprar hoy mismo, pero "
+                    "necesito ver con claridad cuál es el beneficio para mí, cuál es el primer paso para empezar y qué "
+                    "diferencia a esta opción de las demás. Si falta alguna de esas cosas, pregunto o espero."
+                ),
+                "profession": "Comprador potencial",
+                "topics": ["beneficio claro", "primer paso", "diferencial"],
+            },
+            "en": {
+                "name": "Interested but demanding buyer",
+                "bio": "I have the problem and could buy today, if everything is clear.",
+                "persona": (
+                    "I'm an interested but demanding buyer: I have the problem and could buy today, but I need to clearly "
+                    "see the benefit for me, the first step to get started and what makes this option different from the "
+                    "others. If any of those is missing, I ask or I wait."
+                ),
+                "profession": "Potential buyer",
+                "topics": ["clear benefit", "first step", "differentiation"],
+            },
+            "zh": {
+                "name": "有兴趣但挑剔的买家",
+                "bio": "我有这个需求，今天就可能买，前提是一切都讲清楚。",
+                "persona": (
+                    "我是一个有兴趣但要求很高的买家：我确实有这个需求，今天就可能购买，但我需要清楚看到对我有什么好处、"
+                    "第一步该怎么开始，以及这个选项和其他选项有什么不同。如果缺少其中任何一点，我会追问或再等等。"
+                ),
+                "profession": "潜在买家",
+                "topics": ["清晰的好处", "第一步", "差异化"],
+            },
+        },
+    },
+]
+
+
+def _profile_search_text(profile: "OasisAgentProfile") -> str:
+    parts = [profile.name, profile.user_name, profile.bio, profile.persona, profile.source_entity_type or ""]
+    return " ".join(_coerce_to_str(p) for p in parts).lower()
+
+
+def _has_equivalent_archetype(profiles: List["OasisAgentProfile"], archetype: Dict[str, Any]) -> bool:
+    marker = f"archetype:{archetype['key']}"
+    for profile in profiles:
+        if profile is None:
+            continue
+        if (profile.source_entity_uuid or "") == marker:
+            return True
+        text = _profile_search_text(profile)
+        if any(alias in text for alias in archetype["aliases"]):
+            return True
+    return False
+
+
+def inject_audience_archetypes(
+    profiles: List["OasisAgentProfile"],
+    language: Optional[str] = None,
+) -> List["OasisAgentProfile"]:
+    """Agrega 4 arquetipos de audiencia real con fricción genuina.
+
+    - Respeta el idioma indicado (español por defecto).
+    - No duplica un arquetipo si ya existe un perfil equivalente.
+    - Agrega la regla de voz en primera persona a todos los perfiles.
+    - Renumera user_id de forma secuencial desde 0 para mantener coherencia
+      con los archivos CSV/JSON y con agent_id en simulation_config.json.
+    """
+    from ..utils.language import normalize_language, DEFAULT_LANGUAGE
+
+    lang = normalize_language(language) or DEFAULT_LANGUAGE
+    result: List[OasisAgentProfile] = [p for p in (profiles or []) if p is not None]
+    voice_rule = audience_voice_rule(lang)
+
+    for archetype in _ARCHETYPES:
+        if _has_equivalent_archetype(result, archetype):
+            continue
+        text = archetype["text"].get(lang, archetype["text"][DEFAULT_LANGUAGE])
+        result.append(OasisAgentProfile(
+            user_id=len(result),
+            user_name=f"{archetype['username']}_{random.randint(100, 999)}",
+            name=text["name"],
+            bio=text["bio"],
+            persona=text["persona"],
+            karma=random.randint(500, 2000),
+            friend_count=random.randint(50, 300),
+            follower_count=random.randint(80, 600),
+            statuses_count=random.randint(100, 1500),
+            age=random.randint(24, 52),
+            gender=random.choice(["male", "female"]),
+            mbti=random.choice(["ISTJ", "ESTJ", "INTJ", "ENFP", "ISFJ"]),
+            country={"es": "Uruguay", "en": "US", "zh": "中国"}.get(lang, "Uruguay"),
+            profession=text["profession"],
+            interested_topics=list(text["topics"]),
+            source_entity_uuid=f"archetype:{archetype['key']}",
+            source_entity_type=AUDIENCE_ARCHETYPE_TYPE,
+        ))
+
+    for idx, profile in enumerate(result):
+        profile.user_id = idx
+        if _VOICE_MARKER not in (profile.persona or ""):
+            profile.persona = f"{profile.persona} {voice_rule}".strip()
+
+    return result
+
+
+def audience_archetype_activity(profile: "OasisAgentProfile") -> Optional[Dict[str, Any]]:
+    """Parámetros de actividad sugeridos para un perfil arquetipo (o None)."""
+    uuid = profile.source_entity_uuid or ""
+    if not uuid.startswith("archetype:"):
+        return None
+    key = uuid.split(":", 1)[1]
+    for archetype in _ARCHETYPES:
+        if archetype["key"] == key:
+            return {
+                "activity_level": archetype["activity_level"],
+                "stance": archetype["stance"],
+                "sentiment_bias": archetype["sentiment_bias"],
+            }
+    return None
+
+
 class OasisProfileGenerator:
     """
     OASIS Profile生成器
@@ -772,6 +1075,8 @@ class OasisProfileGenerator:
 - persona必须是一段连贯的文字描述
 - {apply_language_directive("Write the persona text in the required output language.", getattr(self, "output_language", None) or detect_content_language())} (gender must be English male/female)
 - 内容要与实体信息保持一致
+- La persona debe indicar cómo habla este agente: en primera persona, con lenguaje cotidiano y directo, como una persona real. No debe hablar como consultor corporativo ni repetir párrafos del documento base.
+- The persona must describe how this agent speaks: first person, everyday direct language, like a real person. No corporate consultant tone and no copying paragraphs from the source document.
 - age必须是有效的整数，gender必须是"male"或"female"
 """
 
@@ -821,7 +1126,8 @@ class OasisProfileGenerator:
 - persona必须是一段连贯的文字描述，不要使用换行符
 - {apply_language_directive("Write the persona text in the required output language.", getattr(self, "output_language", None) or detect_content_language())} (gender must be English "other")
 - age必须是整数30，gender必须是字符串"other"
-- 机构账号发言要符合其身份定位"""
+- 机构账号发言要符合其身份定位
+- Si la entidad representa un público, clientes o audiencia, describila como personas reales que hablan en primera persona y con lenguaje cotidiano, sin tono de consultor corporativo ni repetir párrafos del documento base."""
     
     def _generate_profile_rule_based(
         self,
@@ -1063,8 +1369,17 @@ class OasisProfileGenerator:
         print(f"人设生成完成！共生成 {len([p for p in profiles if p])} 个Agent")
         print(f"{'='*60}\n")
         
+        # Inyectar arquetipos de audiencia real y escéptica (idioma configurado, español por defecto)
+        language = getattr(self, "output_language", None) or detect_content_language(
+            *[f"{e.name} {e.summary or ''}" for e in entities]
+        )
+        profiles = inject_audience_archetypes(profiles, language)
+        logger.info(f"Perfiles finales con arquetipos de audiencia: {len(profiles)} (idioma={language})")
+        if realtime_output_path:
+            save_profiles_realtime()
+
         return profiles
-    
+
     def _print_generated_profile(self, entity_name: str, entity_type: str, profile: OasisAgentProfile):
         """实时输出生成的人设到控制台（完整内容，不截断）"""
         separator = "-" * 70

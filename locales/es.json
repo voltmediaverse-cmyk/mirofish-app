@@ -117,7 +117,40 @@
     "fastModeLabel": "Modo rápido (resumir documentos largos)",
     "fastModeHint": "Si el documento es largo, la IA lo resume antes de armar la audiencia: menos espera y menos costo.",
     "reuseAudienceLink": "O reutilizá una audiencia ya creada",
-    "reuseAudienceHint": "Elegí una audiencia que ya creaste y hacé otra pregunta sin volver a subir el documento."
+    "reuseAudienceHint": "Elegí una audiencia que ya creaste y hacé otra pregunta sin volver a subir el documento.",
+    "testModeLabel": "¿Qué querés probar?",
+    "testModeHint": "Elegí un modo para arrancar con una pregunta concreta. Siempre podés editarla.",
+    "modeRecommended": "Recomendado",
+    "compareLabel": "Escribí las dos opciones a comparar",
+    "optionALabel": "Opción A",
+    "optionBLabel": "Opción B",
+    "optionAPlaceholder": "Pegá acá la opción A: un título, anuncio, precio o texto de landing.",
+    "optionBPlaceholder": "Pegá acá la opción B: la otra variante que querés comparar.",
+    "compareContextLabel": "Contexto o público (opcional)",
+    "compareContextPlaceholder": "Ej.: madres que buscan organizar el estudio de sus hijos",
+    "compareDocTitle": "Comparación A vs. B",
+    "modes": {
+      "compare": {
+        "title": "Comparar A vs. B",
+        "desc": "Dos títulos, anuncios, precios o textos: cuál gana y por qué.",
+        "question": "Compará Opción A vs. Opción B: cuál elegís, por qué descartás la otra y qué objeción te frenaría a comprar o hacer clic."
+      },
+      "offer": {
+        "title": "Destripar mi oferta o landing",
+        "desc": "Descubrí qué frena a un cliente real antes de lanzar.",
+        "question": "Actuá como cliente real: qué te frena a comprar, qué parte suena poco creíble o confusa y qué cambiarías antes de lanzar."
+      },
+      "change": {
+        "title": "Simular un cambio",
+        "desc": "Subas de precio, cambios de condiciones o lanzamientos.",
+        "question": "Qué perfiles se quejarían o abandonarían ante este cambio, cuáles lo aceptarían y qué ajuste reduce la fricción."
+      },
+      "free": {
+        "title": "Libre",
+        "desc": "Subí un documento o pegá un texto y escribí tu propia pregunta.",
+        "question": ""
+      }
+    }
   },
   "main": {
     "layoutGraph": "Mapa de relaciones",
