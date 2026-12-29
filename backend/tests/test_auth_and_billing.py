@@ -137,7 +137,11 @@ def test_admin_bootstrap_and_login(client):
 
     me = client.get("/api/auth/me").json
     assert me["authenticated"] is True
-    assert me["user"] == {"email": ADMIN_EMAIL, "role": "admin", "plan": "admin", "subscription_status": "active"}
+    assert me["user"]["email"] == ADMIN_EMAIL
+    assert me["user"]["role"] == "admin"
+    assert me["user"]["plan"] == "admin"
+    assert me["user"]["subscription_status"] == "active"
+    assert me["user"]["simulations_limit"] is None
 
     for path in PROTECTED:
         r = client.get(path)

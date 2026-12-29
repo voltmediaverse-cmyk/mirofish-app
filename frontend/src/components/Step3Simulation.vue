@@ -270,7 +270,8 @@
     </div>
 
     <!-- Bottom Info / Logs -->
-    <div class="system-logs">
+    <details class="system-logs">
+      <summary>{{ $t('common.technicalDetails') }}</summary>
       <div class="log-header">
         <span class="log-title">{{ $t('ui.simulationMonitor') }}</span>
         <span class="log-id">{{ simulationId || 'NO_SIMULATION' }}</span>
@@ -281,7 +282,7 @@
           <span class="log-msg">{{ log.msg }}</span>
         </div>
       </div>
-    </div>
+    </details>
   </div>
 </template>
 
@@ -512,7 +513,9 @@ const fetchRunStatus = async () => {
       }
       
       // 检测模拟是否已完成（通过 runner_status 或平台完成状态判断）
-      const isCompleted = data.runner_status === 'completed' || data.runner_status === 'stopped'
+      const platformsDone = checkPlatformsCompleted(data) || roundsFinished(data)
+      const waitingAfterRounds = platformsDone && data.runner_status === 'running'
+      const isCompleted = data.runner_status === 'completed' || data.runner_status === 'stopped' || waitingAfterRounds
       const isFailed = data.runner_status === 'failed'
       
       // runner_status is authoritative because the backend only publishes a
@@ -535,6 +538,18 @@ const fetchRunStatus = async () => {
 }
 
 // 检查所有启用的平台是否已完成
+const roundsFinished = (data) => {
+  if (!data) return false
+  const total = Number(data.total_rounds || 0)
+  if (!total) return false
+  const twitterSeen = data.twitter_completed === true || Number(data.twitter_current_round || 0) > 0 || Number(data.twitter_actions_count || 0) > 0
+  const redditSeen = data.reddit_completed === true || Number(data.reddit_current_round || 0) > 0 || Number(data.reddit_actions_count || 0) > 0
+  if (!twitterSeen && !redditSeen) return false
+  if (twitterSeen && !(data.twitter_completed === true || (data.twitter_running !== true && Number(data.twitter_current_round || 0) >= total))) return false
+  if (redditSeen && !(data.reddit_completed === true || (data.reddit_running !== true && Number(data.reddit_current_round || 0) >= total))) return false
+  return true
+}
+
 const checkPlatformsCompleted = (data) => {
   // 如果没有任何平台数据，返回 false
   if (!data) return false
@@ -707,7 +722,8 @@ const attachToExistingRun = (data) => {
     emit('update-status', 'error')
     return
   }
-  if (status === 'completed' || status === 'stopped') {
+  const platformsDone = checkPlatformsCompleted(data) || roundsFinished(data)
+  if (status === 'completed' || status === 'stopped' || (platformsDone && status === 'running')) {
     phase.value = 2
     emit('update-status', 'completed')
     return

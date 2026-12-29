@@ -1,18 +1,25 @@
 <template>
-  <div class="language-switcher" ref="switcherRef">
-    <button class="switcher-trigger" @click="toggleDropdown">
+  <div class="language-switcher" ref="switcherRef" @keydown.esc="closeDropdown">
+    <button
+      type="button"
+      class="switcher-trigger"
+      :aria-expanded="open"
+      @click="toggleDropdown"
+    >
       {{ currentLabel }}
       <span class="caret">{{ open ? '▲' : '▼' }}</span>
     </button>
     <ul v-if="open" class="switcher-dropdown">
-      <li
-        v-for="loc in availableLocales"
-        :key="loc.key"
-        class="switcher-option"
-        :class="{ active: loc.key === locale }"
-        @click="switchLocale(loc.key)"
-      >
-        {{ loc.label }}
+      <li v-for="loc in availableLocales" :key="loc.key">
+        <button
+          type="button"
+          class="switcher-option"
+          :class="{ active: loc.key === locale }"
+          :aria-current="loc.key === locale ? 'true' : undefined"
+          @click="switchLocale(loc.key)"
+        >
+          {{ loc.label }}
+        </button>
       </li>
     </ul>
   </div>
@@ -34,6 +41,11 @@ const currentLabel = computed(() => {
 
 const toggleDropdown = () => {
   open.value = !open.value
+}
+
+const closeDropdown = () => {
+  open.value = false
+  switcherRef.value?.querySelector('.switcher-trigger')?.focus()
 }
 
 const switchLocale = (key) => {
@@ -67,27 +79,41 @@ onUnmounted(() => {
   font-family: 'JetBrains Mono', monospace;
 }
 
-/* Light theme (default - for white header backgrounds) */
+/* Solid background keeps the control readable on both dark and light headers. */
 .switcher-trigger {
-  background: transparent;
-  color: #333;
-  border: 1px solid #CCC;
-  padding: 4px 12px;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  padding: 6px 12px;
+  min-height: 40px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 6px;
-  transition: border-color 0.2s, opacity 0.2s;
+  white-space: nowrap;
+  opacity: 1;
 }
 
 .switcher-trigger:hover {
-  border-color: #999;
+  background: #f1f5f9;
+  border-color: #334155;
+  color: #111827;
+}
+
+.switcher-trigger:focus-visible,
+.switcher-option:focus-visible {
+  outline: 3px solid #0e7490;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 1px #ffffff;
 }
 
 .caret {
-  font-size: 0.6rem;
+  color: #111827;
+  font-size: 0.65rem;
 }
 
 .switcher-dropdown {
@@ -95,31 +121,47 @@ onUnmounted(() => {
   top: 100%;
   right: 0;
   margin-top: 4px;
-  background: #FFFFFF;
-  border: 1px solid #DDD;
+  background: #ffffff;
+  border: 1px solid #64748b;
+  border-radius: 4px;
   list-style: none;
   padding: 4px 0;
   min-width: 100%;
   z-index: 1000;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .switcher-option {
-  padding: 6px 12px;
-  font-size: 0.8rem;
-  color: #333;
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  background: #ffffff;
+  text-align: left;
+  font-size: 0.875rem;
+  color: #111827;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s;
 }
 
 .switcher-option:hover {
-  background: #F0F0F0;
+  background: #f1f5f9;
 }
 
 .switcher-option.active {
-  color: var(--orange, #FF4500);
+  color: #a52a00;
+  font-weight: 700;
 }
 
-
+@media (max-width: 768px) {
+  .switcher-trigger,
+  .switcher-option {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .switcher-option:focus-visible {
+    outline-offset: -3px;
+  }
+}
 </style>

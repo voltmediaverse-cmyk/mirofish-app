@@ -1,0 +1,262 @@
+{
+  "es": {
+    "label": "Ejemplo de informe",
+    "nav": "Ejemplo",
+    "title": "Así se ve un informe de Ensayia",
+    "lead": "De una pregunta sobre tu anuncio, curso, producto o precio a un informe con conclusiones y próximos pasos.",
+    "name": "Lanzamiento de un curso online de organización personal",
+    "context": "**Escenario:** un creador quiere anunciar en Instagram un curso de cuatro semanas para personas que trabajan y tienen poco tiempo. El curso cuesta USD 29, con clases grabadas de 10 minutos y plantillas descargables.",
+    "question": "**Pregunta:** ¿qué anuncio despierta más interés y qué podría frenar la compra? Anuncio A: «Transformá tu vida en 30 días». Anuncio B: «Organizá tu semana con 10 minutos por día».",
+    "disclaimer": "Contenido ilustrativo: el curso y las reacciones de este informe son ficticios. Sirven para mostrar el formato; no son resultados de un cliente ni una garantía de ventas.",
+    "download": "Descargar PDF de ejemplo",
+    "downloadHint": "PDF en español · Sin registro",
+    "open": "Ver el informe completo de ejemplo",
+    "shortVerdict": "Ajustá el anuncio antes de invertir. El mensaje de «10 minutos por día» resulta más creíble, pero faltan pruebas de qué incluye el curso.",
+    "short": [
+      "Veredicto",
+      "Reacción de la audiencia",
+      "Mejoras",
+      "Alternativas"
+    ],
+    "heroLines": [
+      "Conviene ajustar antes de lanzar",
+      "Interés en las clases cortas; dudas sobre el contenido",
+      "Mostrar una clase gratis y las plantillas",
+      "Lanzar con una prueba pequeña"
+    ],
+    "heroTitle": "¿Qué anuncio usar para lanzar mi curso?",
+    "sections": [
+      {
+        "tab": "Veredicto",
+        "title": "Resumen ejecutivo y veredicto",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**Veredicto: ajustá el mensaje antes de lanzar.** El anuncio B se entiende mejor y genera más disposición a conocer el curso. El anuncio A despierta desconfianza por prometer un cambio demasiado grande. **Señal ilustrativa: media**, suficiente para elegir qué probar, no para estimar ventas."
+          },
+          {
+            "type": "p",
+            "text": "**Lo que decía el documento base:** curso online de organización personal a USD 29, pago único, con clases grabadas de 10 minutos durante cuatro semanas y plantillas descargables."
+          },
+          {
+            "type": "p",
+            "text": "**Lo que respondió la audiencia simulada:** los perfiles con jornadas largas valoraron la brevedad de las clases. Varios prefirieron el anuncio B, pero pidieron ver una clase y confirmar si tendrían acceso al material después de terminar."
+          }
+        ]
+      },
+      {
+        "tab": "Reacción de la audiencia",
+        "title": "Reacción de la audiencia: qué funcionó y qué frenó",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**Qué funcionó**"
+          },
+          {
+            "type": "ul",
+            "items": [
+              "**Tiempo concreto:** quienes trabajan a tiempo completo consideraron realista dedicar 10 minutos por día.",
+              "**Material práctico:** los trabajadores independientes se interesaron por las plantillas semanales para ordenar tareas y entregas.",
+              "**Pago único:** saber que no era una suscripción mensual hizo más fácil evaluar el precio de USD 29."
+            ]
+          },
+          {
+            "type": "p",
+            "text": "**Qué frenó**"
+          },
+          {
+            "type": "ul",
+            "items": [
+              "**Promesas exageradas:** los perfiles más escépticos rechazaron el mensaje «Transformá tu vida en 30 días».",
+              "**Contenido poco visible:** quienes ya habían abandonado otros cursos dudaron de poder sostener el hábito y preguntaron por el detalle de las clases.",
+              "**Dudas sobre el precio:** los estudiantes preguntaron qué recibían exactamente antes de pagar."
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Mejoras",
+        "title": "Riesgos, puntos ciegos e indicaciones de mejora",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**Riesgos:** prometer resultados generales puede atraer clics de personas que no compran. Además, falta validar con público real si el precio de USD 29 se percibe adecuado y si la página de ventas explica bien la oferta."
+          },
+          {
+            "type": "ul",
+            "items": [
+              "**1. Mensaje:** usá el enfoque del anuncio B y agregá un beneficio concreto: «Al terminar la primera semana, vas a tener tu planificación lista».",
+              "**2. Oferta:** publicá el temario de las cuatro semanas y una clase de muestra para reducir la incertidumbre.",
+              "**3. Precio:** aclará junto al precio que USD 29 es un pago único e indicá durante cuánto tiempo se puede acceder al curso.",
+              "**4. Formato:** mostrá una imagen de las plantillas y explicá cómo retomar el curso si la persona pierde un día."
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Alternativas",
+        "title": "Alternativas y próximo paso sugerido",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**A. Lanzar el anuncio B con una clase de muestra**"
+          },
+          {
+            "type": "p",
+            "text": "**A favor:** comunica un beneficio concreto y permite mostrar la calidad del curso. **En contra (hipótesis):** preparar y publicar la clase puede retrasar el lanzamiento unos días."
+          },
+          {
+            "type": "p",
+            "text": "**B. Abrir una preventa para un primer grupo**"
+          },
+          {
+            "type": "p",
+            "text": "**A favor (hipótesis):** permitiría comprobar la intención de compra antes de grabar todas las clases. **En contra (hipótesis):** quienes tengan dudas podrían no querer pagar por adelantado."
+          },
+          {
+            "type": "p",
+            "text": "**C. Ofrecer una plantilla gratuita como puerta de entrada**"
+          },
+          {
+            "type": "p",
+            "text": "**A favor (hipótesis):** reduce la barrera inicial para las personas escépticas. **En contra (hipótesis):** agrega un paso antes de la compra y algunas personas podrían conformarse con lo gratuito."
+          },
+          {
+            "type": "p",
+            "text": "**Próximo paso sugerido:** probá dos versiones del anuncio B con personas que trabajan a tiempo completo, una con enlace directo al curso y otra con una clase de muestra. Definí antes el presupuesto y el costo por compra aceptable; compará compras y preguntas recibidas para decidir qué versión mantener."
+          }
+        ]
+      }
+    ]
+  },
+  "en": {
+    "label": "Sample report",
+    "nav": "Sample",
+    "title": "This is what an Ensayia report looks like",
+    "lead": "From a question about your ad, course, product or price to a report with conclusions and next steps.",
+    "name": "Launching an online course on personal organization",
+    "context": "**Scenario:** a creator wants to advertise a four-week Instagram course for busy working people. The course costs USD 29 and includes 10-minute recorded lessons and downloadable templates.",
+    "question": "**Question:** which ad sparks more interest, and what could hold back purchases? Ad A: “Transform your life in 30 days.” Ad B: “Organize your week in 10 minutes a day.”",
+    "disclaimer": "Illustrative content: the course and reactions in this report are fictional. They show the report format; they are not customer results or a guarantee of sales.",
+    "download": "Download sample PDF",
+    "downloadHint": "PDF · No sign-up required",
+    "open": "See the full sample report",
+    "shortVerdict": "Adjust the ad before spending. The “10 minutes a day” message feels more credible, but people want to see what the course includes.",
+    "short": [
+      "Verdict",
+      "Audience reaction",
+      "Improvements",
+      "Alternatives"
+    ],
+    "heroLines": [
+      "Adjust before launching",
+      "Interest in short lessons; questions about content",
+      "Show a free lesson and the templates",
+      "Start with a small test"
+    ],
+    "heroTitle": "Which ad should I use to launch my course?",
+    "sections": [
+      {
+        "tab": "Verdict",
+        "title": "Executive summary and verdict",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**Verdict: adjust the message before launching.** Ad B is easier to understand and makes people more willing to learn about the course. Ad A raises distrust by promising too big a change. **Illustrative signal: medium**, enough to choose what to test, not to estimate sales."
+          },
+          {
+            "type": "p",
+            "text": "**What the source document said:** an online personal organization course for a one-time payment of USD 29, with 10-minute recorded lessons over four weeks and downloadable templates."
+          },
+          {
+            "type": "p",
+            "text": "**How the simulated audience responded:** profiles with long workdays valued the short lessons. Several preferred Ad B, but asked to see a lesson and confirm whether they would keep access to the material after finishing."
+          }
+        ]
+      },
+      {
+        "tab": "Audience reaction",
+        "title": "Audience reaction: what worked and what held it back",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**What worked**"
+          },
+          {
+            "type": "ul",
+            "items": [
+              "**Specific time commitment:** full-time workers considered 10 minutes a day realistic.",
+              "**Practical material:** freelancers were interested in weekly templates for organizing tasks and deadlines.",
+              "**One-time payment:** knowing it was not a monthly subscription made the USD 29 price easier to assess."
+            ]
+          },
+          {
+            "type": "p",
+            "text": "**What held it back**"
+          },
+          {
+            "type": "ul",
+            "items": [
+              "**Exaggerated promises:** more skeptical profiles rejected “Transform your life in 30 days.”",
+              "**Unclear content:** people who had abandoned other courses doubted they could keep the habit and asked for lesson details.",
+              "**Price questions:** students asked exactly what they would receive before paying."
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Improvements",
+        "title": "Risks, blind spots, and recommended improvements",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**Risks:** broad promises can attract clicks from people who will not buy. Real audiences still need to confirm whether USD 29 feels like a fair price and whether the sales page explains the offer clearly."
+          },
+          {
+            "type": "ul",
+            "items": [
+              "**1. Message:** use Ad B's approach and add a concrete benefit: “By the end of the first week, your planner will be ready.”",
+              "**2. Offer:** publish the four-week syllabus and a sample lesson to reduce uncertainty.",
+              "**3. Price:** make clear next to the price that USD 29 is a one-time payment and state how long access lasts.",
+              "**4. Format:** show an image of the templates and explain how to resume the course after missing a day."
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Alternatives",
+        "title": "Alternatives and suggested next step",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "**A. Launch Ad B with a sample lesson**"
+          },
+          {
+            "type": "p",
+            "text": "**Pros:** communicates a concrete benefit and shows the quality of the course. **Cons (hypothesis):** preparing and publishing the lesson could delay launch by a few days."
+          },
+          {
+            "type": "p",
+            "text": "**B. Open a presale for a first group**"
+          },
+          {
+            "type": "p",
+            "text": "**Pros (hypothesis):** could test willingness to buy before recording every lesson. **Cons (hypothesis):** hesitant people may not want to pay in advance."
+          },
+          {
+            "type": "p",
+            "text": "**C. Offer a free template as an entry point**"
+          },
+          {
+            "type": "p",
+            "text": "**Pros (hypothesis):** lowers the initial barrier for skeptical people. **Cons (hypothesis):** adds a step before purchase, and some people may be satisfied with the free material."
+          },
+          {
+            "type": "p",
+            "text": "**Suggested next step:** test two versions of Ad B with full-time workers, one linking directly to the course and another offering a sample lesson. Set your budget and acceptable cost per purchase beforehand, then compare purchases and questions received to decide which version to keep."
+          }
+        ]
+      }
+    ]
+  }
+}

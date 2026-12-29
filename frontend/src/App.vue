@@ -2,8 +2,10 @@
   <div v-if="authState.loading" class="auth-loading">ENSAYIA</div>
   <AuthGate v-else-if="!authState.authenticated" :server-error="authState.error" />
   <template v-else>
-    <router-view />
-    <SessionBadge v-if="!authState.authDisabled" />
+    <div class="authenticated-shell">
+      <SessionBadge v-if="!authState.authDisabled" />
+      <router-view />
+    </div>
   </template>
 </template>
 
@@ -106,12 +108,35 @@ canvas {
   select {
     min-height: 44px;
   }
-  /* Espacio seguro para que el botón de cuenta flotante no tape texto */
-  .home-container,
-  .report-content-wrapper,
-  .main-split-layout,
-  .content-area {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom));
-  }
+}
+
+#app .authenticated-shell > .main-view {
+  height: calc(100vh - var(--session-bar-height, 0px));
+  height: calc(100dvh - var(--session-bar-height, 0px));
+}
+#app .authenticated-shell > .home-container {
+  min-height: calc(100vh - var(--session-bar-height, 0px));
+}
+
+.technical-details {
+  margin: 0 0 12px;
+  color: #4b5563;
+  font-size: 12px;
+}
+.technical-details summary,
+details.system-logs > summary {
+  cursor: pointer;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.technical-details summary {
+  color: #4b5563;
+}
+details.system-logs {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+details.system-logs > summary {
+  color: #eee;
 }
 </style>

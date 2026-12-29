@@ -25,7 +25,7 @@ from ..utils.logger import get_logger
 logger = get_logger("mirofish.auth")
 
 VALID_ROLES = {"admin", "user"}
-VALID_PLANS = {"admin", "starter", "pro", "none"}
+VALID_PLANS = {"admin", "starter", "pro", "free", "none"}
 VALID_STATUSES = {"active", "past_due", "canceled", "none"}
 
 DEFAULT_ADMIN_EMAIL = "voltmediaverse@gmail.com"
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT,
     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
-    plan TEXT NOT NULL DEFAULT 'none' CHECK (plan IN ('admin', 'starter', 'pro', 'none')),
+    plan TEXT NOT NULL DEFAULT 'none' CHECK (plan IN ('admin', 'starter', 'pro', 'free', 'none')),
     subscription_status TEXT NOT NULL DEFAULT 'none'
         CHECK (subscription_status IN ('active', 'past_due', 'canceled', 'none')),
     paddle_customer_id TEXT,
@@ -134,6 +134,56 @@ CREATE TABLE IF NOT EXISTS paddle_events (
 """
 
 
+
+_USAGE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS simulation_usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    simulation_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('simulation', 'reuse')),
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, simulation_id, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_simulation_usage_user ON simulation_usage (user_id, kind, created_at);
+"""
+
+
+def _migrate_plan_constraint(conn: sqlite3.Connection) -> None:
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+    sql = (row[0] if row else "") or ""
+    if "'free'" in sql:
+        return
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.executescript(
+        """
+        CREATE TABLE users_plan_migration (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT,
+            role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+            plan TEXT NOT NULL DEFAULT 'none' CHECK (plan IN ('admin', 'starter', 'pro', 'free', 'none')),
+            subscription_status TEXT NOT NULL DEFAULT 'none'
+                CHECK (subscription_status IN ('active', 'past_due', 'canceled', 'none')),
+            paddle_customer_id TEXT,
+            paddle_subscription_id TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        INSERT INTO users_plan_migration (
+            id, email, password_hash, role, plan, subscription_status,
+            paddle_customer_id, paddle_subscription_id, created_at, updated_at
+        )
+        SELECT id, email, password_hash, role, plan, subscription_status,
+               paddle_customer_id, paddle_subscription_id, created_at, updated_at
+        FROM users;
+        DROP TABLE users;
+        ALTER TABLE users_plan_migration RENAME TO users;
+        CREATE INDEX IF NOT EXISTS idx_users_paddle_customer ON users (paddle_customer_id);
+        CREATE INDEX IF NOT EXISTS idx_users_paddle_subscription ON users (paddle_subscription_id);
+        """
+    )
+    conn.execute("PRAGMA foreign_keys = ON")
+
 def _ensure_schema(conn: sqlite3.Connection, path: str) -> None:
     if path in _initialized_paths:
         return
@@ -145,6 +195,8 @@ def _ensure_schema(conn: sqlite3.Connection, path: str) -> None:
         except sqlite3.DatabaseError:
             pass
         conn.executescript(_SCHEMA)
+        _migrate_plan_constraint(conn)
+        conn.executescript(_USAGE_SCHEMA)
         conn.commit()
         _initialized_paths.add(path)
 
@@ -187,11 +239,15 @@ def public_user(user: Optional[dict]) -> Optional[dict]:
 def session_user(user: Optional[dict]) -> Optional[dict]:
     if not user:
         return None
+    snapshot = plan_snapshot(user)
     return {
         "email": user["email"],
         "role": user["role"],
-        "plan": user["plan"],
+        "plan": snapshot["plan"],
         "subscription_status": user["subscription_status"],
+        "simulations_used": snapshot["simulations_used"],
+        "simulations_limit": snapshot["simulations_limit"],
+        "features": snapshot["features"],
     }
 
 
@@ -483,3 +539,115 @@ def unmark_paddle_event(event_id: Optional[str]) -> None:
         return
     with _db() as conn:
         conn.execute("DELETE FROM paddle_events WHERE event_id = ?", (event_id,))
+
+
+# ------------------------------------------------------------------- planes
+
+PLAN_LIMITS = {
+    "free": {
+        "simulations_limit": 1,
+        "period": "lifetime",
+        "deep_mode": False,
+        "interviews": False,
+        "reuse_limit": 0,
+        "max_rounds": 24,
+    },
+    "starter": {
+        "simulations_limit": 5,
+        "period": "month",
+        "deep_mode": False,
+        "interviews": False,
+        "reuse_limit": 2,
+        "max_rounds": 24,
+    },
+    "pro": {
+        "simulations_limit": 15,
+        "period": "month",
+        "deep_mode": True,
+        "interviews": True,
+        "reuse_limit": None,
+        "max_rounds": None,
+    },
+    "admin": {
+        "simulations_limit": None,
+        "period": "unlimited",
+        "deep_mode": True,
+        "interviews": True,
+        "reuse_limit": None,
+        "max_rounds": None,
+    },
+}
+
+
+def effective_plan(user: Optional[dict]) -> str:
+    if not user:
+        return "free"
+    if user.get("role") == "admin" or user.get("plan") == "admin":
+        return "admin"
+    plan = user.get("plan") or "free"
+    if plan in PLAN_LIMITS:
+        return plan
+    return "free"
+
+
+def _month_prefix() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m")
+
+
+def count_usage(user_id: int, kind: str, *, lifetime: bool = False) -> int:
+    with _db() as conn:
+        if lifetime:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM simulation_usage WHERE user_id = ? AND kind = ?",
+                (user_id, kind),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                """SELECT COUNT(*) AS n FROM simulation_usage
+                   WHERE user_id = ? AND kind = ? AND substr(created_at, 1, 7) = ?""",
+                (user_id, kind, _month_prefix()),
+            ).fetchone()
+    return int(row["n"] if row else 0)
+
+
+def usage_exists(user_id: int, simulation_id: str, kind: str) -> bool:
+    with _db() as conn:
+        row = conn.execute(
+            """SELECT 1 FROM simulation_usage
+               WHERE user_id = ? AND simulation_id = ? AND kind = ? LIMIT 1""",
+            (user_id, simulation_id, kind),
+        ).fetchone()
+    return row is not None
+
+
+def record_usage(user_id: int, simulation_id: str, kind: str) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+    with _db() as conn:
+        conn.execute(
+            """INSERT OR IGNORE INTO simulation_usage (user_id, simulation_id, kind, created_at)
+               VALUES (?, ?, ?, ?)""",
+            (user_id, simulation_id, kind, now),
+        )
+
+
+def plan_snapshot(user: Optional[dict]) -> dict:
+    plan = effective_plan(user)
+    limits = PLAN_LIMITS[plan]
+    used = 0
+    reuse_used = 0
+    if user and user.get("id") is not None and plan != "admin":
+        used = count_usage(user["id"], "simulation", lifetime=(limits["period"] == "lifetime"))
+        reuse_used = count_usage(user["id"], "reuse", lifetime=False)
+    return {
+        "plan": plan,
+        "simulations_used": used,
+        "simulations_limit": limits["simulations_limit"],
+        "features": {
+            "deep_mode": limits["deep_mode"],
+            "interviews": limits["interviews"],
+            "reuse_limit": limits["reuse_limit"],
+            "reuse_used": reuse_used,
+            "max_rounds": limits["max_rounds"],
+            "report_download": True,
+        },
+    }

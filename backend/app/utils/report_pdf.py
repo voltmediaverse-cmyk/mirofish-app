@@ -216,7 +216,7 @@ class _ReportPDF(FPDF):
         return x
 
     def header(self):
-        label = "ENSAYIA · INFORME DE PREDICCIÓN"
+        label = "ENSAYIA · INFORME DE SIMULACIÓN"
         self.draw(20, 13, label, "B", 8, ACCENT, 4)
         meta = self.prepare(f"{self.report_date}  ·  {self.report_id}").replace("\n", " ")
         w = self.width(meta, "", 7.5)

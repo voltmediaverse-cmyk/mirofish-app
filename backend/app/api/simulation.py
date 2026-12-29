@@ -7,6 +7,7 @@ import os
 import traceback
 from contextlib import nullcontext
 from flask import request, jsonify, send_file
+from ..services import plan_guard
 
 from . import simulation_bp
 from ..config import Config
@@ -275,6 +276,12 @@ def create_simulation():
                 "error": "graph_id does not belong to this project"
             }), 400
 
+        is_reuse = bool(simulation_requirement)
+        if is_reuse:
+            denied = plan_guard.check_reuse_quota()
+            if denied:
+                return denied
+
         manager = SimulationManager()
         state = manager.create_simulation(
             project_id=project_id,
@@ -283,6 +290,8 @@ def create_simulation():
             enable_reddit=data.get('enable_reddit', True),
             simulation_requirement=simulation_requirement,
         )
+        if is_reuse:
+            plan_guard.record_reuse(state.simulation_id)
         
         return jsonify({
             "success": True,
@@ -830,6 +839,9 @@ def get_simulation(simulation_id: str):
                 "success": False,
                 "error": t('api.simulationNotFound', id=simulation_id)
             }), 404
+
+        SimulationRunner.complete_if_platforms_finished(simulation_id)
+        state = manager.get_simulation(simulation_id) or state
         
         result = state.to_dict()
         
@@ -1640,6 +1652,21 @@ def start_simulation():
                     "error": t('api.maxRoundsInvalid')
                 }), 400
 
+        denied_deep = plan_guard.check_deep_mode(max_rounds)
+        if denied_deep:
+            return denied_deep
+        if not plan_guard.already_counted(simulation_id):
+            denied_quota = plan_guard.check_simulation_quota()
+            if denied_quota:
+                return denied_quota
+        if not plan_guard.allows_deep_mode() and max_rounds is None:
+            max_rounds = 24
+            logger.info(
+                "Plan sin modo profundo: limitando simulación %s a %s rondas",
+                simulation_id,
+                max_rounds,
+            )
+
         if platform not in ['twitter', 'reddit', 'parallel']:
             return jsonify({
                 "success": False,
@@ -1818,6 +1845,7 @@ def start_simulation():
                 graph_id=graph_id
             )
         
+        plan_guard.record_simulation_start(simulation_id)
         response_data = run_state.to_dict()
         if max_rounds:
             response_data['max_rounds_applied'] = max_rounds
@@ -1951,6 +1979,8 @@ def get_run_status(simulation_id: str):
     """
     try:
         run_state = SimulationRunner.get_run_state(simulation_id)
+        if run_state:
+            run_state = SimulationRunner.complete_if_platforms_finished(simulation_id) or run_state
         
         if not run_state:
             return jsonify({
@@ -2020,6 +2050,8 @@ def get_run_status_detail(simulation_id: str):
     """
     try:
         run_state = SimulationRunner.get_run_state(simulation_id)
+        if run_state:
+            run_state = SimulationRunner.complete_if_platforms_finished(simulation_id) or run_state
         platform_filter = request.args.get('platform')
         
         if not run_state:
@@ -2413,6 +2445,9 @@ def interview_agent():
             }
         }
     """
+    denied = plan_guard.check_interviews()
+    if denied:
+        return denied
     try:
         data = request.get_json() or {}
         
@@ -2535,6 +2570,9 @@ def interview_agents_batch():
             }
         }
     """
+    denied = plan_guard.check_interviews()
+    if denied:
+        return denied
     try:
         data = request.get_json() or {}
 
@@ -2662,6 +2700,9 @@ def interview_all_agents():
             }
         }
     """
+    denied = plan_guard.check_interviews()
+    if denied:
+        return denied
     try:
         data = request.get_json() or {}
 

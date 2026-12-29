@@ -18,6 +18,8 @@
         <p class="intro-desc">{{ $t('home.introDesc') }}</p>
       </section>
 
+      <SampleReportPreview />
+
       <!-- Bloque de trabajo: subir documento + pregunta + iniciar -->
       <section class="work-section">
         <div class="console-box">
@@ -156,6 +158,14 @@
                 <span class="fast-mode-hint">{{ $t('home.fastModeHint') }}</span>
               </span>
             </label>
+            <p v-if="deepModeLocked" class="plan-note">
+              El modo profundo está disponible solo en Pro. Tu plan usa el modo rápido, de hasta 24 rondas.
+              <a href="https://ensayia.com/#precios">Ver planes</a>
+            </p>
+            <p v-if="reuseLocked" class="plan-note">
+              Reutilizar audiencias requiere Starter o Pro.
+              <a href="https://ensayia.com/#precios">Ver planes</a>
+            </p>
           </div>
 
           <!-- 启动按钮 -->
@@ -264,9 +274,11 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import HistoryDatabase from '../components/HistoryDatabase.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
+import SampleReportPreview from '../components/SampleReportPreview.vue'
 import { useI18n } from 'vue-i18n'
 import { isPdfFile, convertPdfToMarkdown, formatBytes } from '../utils/pdfToMarkdown'
 import { getSimulationHistory, createSimulation } from '../api/simulation'
+import { authState } from '../store/auth'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -296,6 +308,17 @@ const pasteText = ref('')
 
 // Modo rápido
 const fastMode = ref(false)
+const deepModeLocked = computed(() => {
+  const user = authState.user
+  if (!user || authState.authDisabled) return false
+  if (user.role === 'admin' || user.plan === 'admin' || user.plan === 'pro') return false
+  return user.features ? user.features.deep_mode === false : true
+})
+const reuseLocked = computed(() => {
+  const user = authState.user
+  if (!user || authState.authDisabled) return false
+  return user.plan === 'free'
+})
 
 const ALLOWED_EXTENSIONS = ['pdf', 'md', 'markdown', 'txt', 'docx', 'xlsx', 'pptx']
 
@@ -1586,6 +1609,8 @@ const startSimulation = () => {
     padding-top: 28px;
   }
 }
+.plan-note { margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
+.plan-note a { text-decoration: underline; }
 </style>
 
 <style>

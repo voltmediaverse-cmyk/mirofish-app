@@ -544,12 +544,12 @@ const toolConfig = {
     icon: 'zap' // 闪电图标 - 代表快速
   },
   'get_graph_statistics': {
-    name: 'Graph Stats',
+    name: 'Relationship map',
     color: 'cyan',
     icon: 'chart' // 图表图标 - 代表统计
   },
   'get_entities_by_type': {
-    name: 'Entity Query',
+    name: 'People and topics',
     color: 'pink',
     icon: 'database' // 数据库图标 - 代表实体
   }
@@ -1020,7 +1020,7 @@ const InsightDisplay = {
             h('span', { class: 'stat-divider' }, '/'),
             h('span', { class: 'stat-item' }, [
               h('span', { class: 'stat-value' }, props.result.stats.entities || props.result.entities.length),
-              h('span', { class: 'stat-label' }, 'Entities')
+              h('span', { class: 'stat-label' }, t('ui.itemCountLabel'))
             ]),
             h('span', { class: 'stat-divider' }, '/'),
             h('span', { class: 'stat-item' }, [
@@ -2031,7 +2031,7 @@ const getActionLabel = (action) => {
     'section_complete': 'Section Done',
     'tool_call': 'Tool Call',
     'tool_result': 'Tool Result',
-    'llm_response': 'LLM Response',
+    'llm_response': 'AI Response',
     'report_complete': 'Complete'
   }
   return labels[action] || action
@@ -2263,7 +2263,7 @@ watch(() => props.reportId, () => {
 // Lifecycle
 onMounted(() => {
   if (props.reportId) {
-    addLog(`Report Agent initialized: ${props.reportId}`)
+    addLog(`Report assistant initialized: ${props.reportId}`)
     startPolling()
   }
 })

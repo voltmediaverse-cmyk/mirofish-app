@@ -209,7 +209,7 @@ const handleNewProject = async () => {
     loading.value = true
     currentPhase.value = 0
     ontologyProgress.value = { message: 'Uploading and analyzing docs...' }
-    addLog('Starting ontology generation: Uploading files...')
+    addLog('Reading your document: Uploading files...')
     
     const formData = new FormData()
     pending.files.forEach(f => formData.append('files', f))
@@ -224,11 +224,11 @@ const handleNewProject = async () => {
       
       router.replace({ name: 'Process', params: { projectId: res.data.project_id } })
       ontologyProgress.value = null
-      addLog(`Ontology generated successfully for project ${res.data.project_id}`)
+      addLog(`Document analyzed successfully for project ${res.data.project_id}`)
       await startBuildGraph()
     } else {
-      error.value = res.error || 'Ontology generation failed'
-      addLog(`Error generating ontology: ${error.value}`)
+      error.value = res.error || t('api.zepApiKeyMissing')
+      addLog(`Error analyzing document: ${error.value}`)
     }
   } catch (err) {
     error.value = err.message
@@ -283,7 +283,7 @@ const startBuildGraph = async () => {
   try {
     currentPhase.value = 1
     buildProgress.value = { progress: 0, message: 'Starting build...' }
-    addLog('Initiating graph build...')
+    addLog('Organizing information...')
     
     const res = await buildGraph({ project_id: currentProjectId.value })
     if (res.success) {
@@ -298,7 +298,7 @@ const startBuildGraph = async () => {
         return
       }
 
-      addLog(`Graph build task started. Task ID: ${res.data.task_id}`)
+      addLog(`Information organization started. Task ID: ${res.data.task_id}`)
       startPollingTask(res.data.task_id)
     } else {
       error.value = res.error
@@ -306,12 +306,12 @@ const startBuildGraph = async () => {
     }
   } catch (err) {
     error.value = err.message
-    addLog(`Exception in startBuildGraph: ${err.message}`)
+    addLog(`Error organizing information: ${err.message}`)
   }
 }
 
 const startGraphPolling = () => {
-  addLog('Started polling for graph data...')
+  addLog('Waiting for relationship map data...')
   fetchGraphData()
   graphPollTimer = setInterval(fetchGraphData, 10000)
 }
@@ -326,7 +326,7 @@ const fetchGraphData = async () => {
         graphData.value = gRes.data
         const nodeCount = gRes.data.node_count || gRes.data.nodes?.length || 0
         const edgeCount = gRes.data.edge_count || gRes.data.edges?.length || 0
-        addLog(`Graph data refreshed. Nodes: ${nodeCount}, Edges: ${edgeCount}`)
+        addLog(`Relationship map refreshed. Items: ${nodeCount}, Connections: ${edgeCount}`)
       }
     }
   } catch (err) {
@@ -353,7 +353,7 @@ const pollTaskStatus = async (taskId) => {
       buildProgress.value = { progress: task.progress || 0, message: task.message }
       
       if (task.status === 'completed') {
-        addLog('Graph build task completed.')
+        addLog('Information is ready.')
         stopPolling()
         stopGraphPolling() // Stop polling, do final load
         currentPhase.value = 2
@@ -367,7 +367,7 @@ const pollTaskStatus = async (taskId) => {
       } else if (task.status === 'failed') {
         stopPolling()
         error.value = task.error
-        addLog(`Graph build task failed: ${task.error}`)
+        addLog(`Could not organize information: ${task.error}`)
       }
     }
   } catch (e) {
@@ -377,17 +377,17 @@ const pollTaskStatus = async (taskId) => {
 
 const loadGraph = async (graphId) => {
   graphLoading.value = true
-  addLog(`Loading full graph data: ${graphId}`)
+  addLog(`Loading full relationship map: ${graphId}`)
   try {
     const res = await getGraphData(graphId)
     if (res.success) {
       graphData.value = res.data
-      addLog('Graph data loaded successfully.')
+      addLog('Relationship map loaded successfully.')
     } else {
-      addLog(`Failed to load graph data: ${res.error}`)
+      addLog(`Failed to load relationship map: ${res.error}`)
     }
   } catch (e) {
-    addLog(`Exception loading graph: ${e.message}`)
+    addLog(`Error loading relationship map: ${e.message}`)
   } finally {
     graphLoading.value = false
   }
@@ -395,7 +395,7 @@ const loadGraph = async (graphId) => {
 
 const refreshGraph = () => {
   if (projectData.value?.graph_id) {
-    addLog('Manual graph refresh triggered.')
+    addLog('Manual map refresh triggered.')
     loadGraph(projectData.value.graph_id)
   }
 }
@@ -411,7 +411,7 @@ const stopGraphPolling = () => {
   if (graphPollTimer) {
     clearInterval(graphPollTimer)
     graphPollTimer = null
-    addLog('Graph polling stopped.')
+    addLog('Map updates stopped.')
   }
 }
 

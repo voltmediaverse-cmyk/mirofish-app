@@ -23,6 +23,7 @@ DEFAULT_CORS_ORIGINS = (
 PUBLIC_API_PATHS = frozenset({
     '/api/auth/me',
     '/api/auth/login',
+    '/api/auth/register',
     '/api/auth/activate',
     '/api/auth/logout',
     '/api/billing/paddle-webhook',

@@ -3,7 +3,7 @@
     <div class="auth-card">
       <div class="brand">ENSAYIA</div>
       <p class="subtitle">
-        {{ mode === 'activate' ? 'Activá tu suscripción a Ensayia' : 'Iniciá sesión para entrar a Ensayia' }}
+        {{ mode === 'activate' ? 'Activá tu suscripción a Ensayia' : mode === 'register' ? 'Creá tu cuenta gratis y probá 1 simulación' : 'Iniciá sesión para entrar a Ensayia' }}
       </p>
 
       <div class="tabs" role="tablist">
@@ -21,6 +21,13 @@
           :aria-selected="mode === 'activate'"
           @click="switchMode('activate')"
         >Activar suscripción</button>
+        <button
+          type="button"
+          role="tab"
+          :class="{ active: mode === 'register' }"
+          :aria-selected="mode === 'register'"
+          @click="switchMode('register')"
+        >Crear cuenta gratis</button>
       </div>
 
       <p v-if="mode === 'activate'" class="hint">
@@ -34,17 +41,17 @@
           <input v-model.trim="email" type="email" autocomplete="email" required placeholder="tu@email.com" />
         </label>
         <label>
-          <span>{{ mode === 'activate' ? 'Elegí una contraseña' : 'Contraseña' }}</span>
+          <span>{{ mode === 'activate' || mode === 'register' ? 'Elegí una contraseña' : 'Contraseña' }}</span>
           <input
             v-model="password"
             type="password"
-            :autocomplete="mode === 'activate' ? 'new-password' : 'current-password'"
-            :minlength="mode === 'activate' ? 8 : undefined"
+            :autocomplete="mode === 'activate' || mode === 'register' ? 'new-password' : 'current-password'"
+            :minlength="mode === 'activate' || mode === 'register' ? 8 : undefined"
             required
             placeholder="••••••••"
           />
         </label>
-        <label v-if="mode === 'activate'">
+        <label v-if="mode === 'activate' || mode === 'register'">
           <span>Repetí la contraseña</span>
           <input v-model="password2" type="password" autocomplete="new-password" minlength="8" required placeholder="••••••••" />
         </label>
@@ -54,7 +61,7 @@
 
         <button class="submit" type="submit" :disabled="busy">
           <span v-if="busy">Procesando…</span>
-          <span v-else>{{ mode === 'activate' ? 'Activar y entrar' : 'Entrar' }}</span>
+          <span v-else>{{ mode === 'activate' ? 'Activar y entrar' : mode === 'register' ? 'Crear cuenta gratis' : 'Entrar' }}</span>
         </button>
       </form>
 
@@ -63,13 +70,16 @@
           ¿Primera vez en Ensayia después de pagar?
           <a href="#" @click.prevent="switchMode('activate')">Activá tu suscripción</a>
         </template>
+        <template v-else-if="mode === 'register'">
+          ¿Ya tenés cuenta? <a href="#" @click.prevent="switchMode('login')">Iniciá sesión</a>
+        </template>
         <template v-else>
           ¿Ya tenés contraseña? <a href="#" @click.prevent="switchMode('login')">Iniciá sesión</a>
         </template>
       </p>
 
       <p class="plans">
-        ¿Todavía no tenés suscripción?
+        ¿Querés probar Ensayia gratis? <a href="#" @click.prevent="switchMode('register')">Creá tu cuenta</a> ·
         <a href="https://ensayia.com/#precios">Conocé los planes de Ensayia</a>
       </p>
       <footer class="attribution">
@@ -81,7 +91,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { login, activate } from '../store/auth'
+import { login, activate, register } from '../store/auth'
 
 defineProps({ serverError: { type: String, default: '' } })
 
@@ -101,7 +111,7 @@ function switchMode(next) {
 
 async function submit() {
   error.value = ''
-  if (mode.value === 'activate') {
+  if (mode.value === 'activate' || mode.value === 'register') {
     if (password.value.length < 8) {
       error.value = 'La contraseña debe tener al menos 8 caracteres.'
       return
@@ -115,6 +125,8 @@ async function submit() {
   try {
     if (mode.value === 'activate') {
       await activate(email.value, password.value)
+    } else if (mode.value === 'register') {
+      await register(email.value, password.value)
     } else {
       await login(email.value, password.value)
     }
@@ -165,7 +177,7 @@ async function submit() {
 }
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   margin: 28px 0 18px;
   border: 1px solid #2a2a2a;
 }

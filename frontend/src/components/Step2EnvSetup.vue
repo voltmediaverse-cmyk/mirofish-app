@@ -15,7 +15,6 @@
         </div>
         
         <div class="card-content">
-          <p class="api-note">POST /api/simulation/create</p>
           <p class="description">
             {{ $t('step2.simInstanceDesc') }}
           </p>
@@ -26,7 +25,7 @@
               <span class="info-value mono">{{ projectData?.project_id }}</span>
             </div>
             <div class="info-row">
-              <span class="info-label">Graph ID</span>
+              <span class="info-label">{{ $t('graph.panelTitle') }}</span>
               <span class="info-value mono">{{ projectData?.graph_id }}</span>
             </div>
             <div class="info-row">
@@ -56,7 +55,6 @@
         </div>
 
         <div class="card-content">
-          <p class="api-note">POST /api/simulation/prepare</p>
           <p class="description">
             {{ $t('step2.generateAgentPersonaDesc') }}
           </p>
@@ -128,7 +126,6 @@
         </div>
 
         <div class="card-content">
-          <p class="api-note">POST /api/simulation/prepare</p>
           <p class="description">
             {{ $t('step2.dualPlatformConfigDesc') }}
           </p>
@@ -361,7 +358,6 @@
         </div>
 
         <div class="card-content">
-          <p class="api-note">POST /api/simulation/prepare</p>
           <p class="description">
             {{ $t('step2.initialActivationDesc') }}
           </p>
@@ -432,7 +428,6 @@
         </div>
 
         <div class="card-content">
-          <p class="api-note">POST /api/simulation/start</p>
           <p class="description">{{ $t('step2.setupCompleteDesc') }}</p>
           
           <!-- 模拟轮数配置 - 只有在配置生成完成且轮数计算出来后才显示 -->
@@ -616,7 +611,8 @@
     </Transition>
 
     <!-- Bottom Info / Logs -->
-    <div class="system-logs">
+    <details class="system-logs">
+      <summary>{{ $t('common.technicalDetails') }}</summary>
       <div class="log-header">
         <span class="log-title">{{ $t('ui.systemDashboard') }}</span>
         <span class="log-id">{{ simulationId || 'NO_SIMULATION' }}</span>
@@ -627,7 +623,7 @@
           <span class="log-msg">{{ log.msg }}</span>
         </div>
       </div>
-    </div>
+    </details>
   </div>
 </template>
 

@@ -36,6 +36,10 @@ export async function activate(email, password) {
   apply(await authApi.activate(email, password))
 }
 
+export async function register(email, password) {
+  apply(await authApi.register(email, password))
+}
+
 export async function logout() {
   try {
     await authApi.logout()

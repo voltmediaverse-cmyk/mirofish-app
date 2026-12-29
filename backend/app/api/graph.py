@@ -9,6 +9,7 @@ import traceback
 import threading
 from contextlib import ExitStack, nullcontext
 from flask import request, jsonify
+from ..services import plan_guard
 from zep_cloud import NotFoundError
 
 from . import graph_bp
@@ -300,6 +301,9 @@ def generate_ontology():
         project_name = request.form.get('project_name', 'Unnamed Project')
         additional_context = request.form.get('additional_context', '')
         fast_mode = parse_bool(request.form.get('fast_mode', 'false'))
+        if not plan_guard.allows_deep_mode():
+            # Gratis y Starter solo usan modo rápido.
+            fast_mode = True
         
         logger.debug(f"项目名称: {project_name}")
         logger.debug(f"模拟需求: {simulation_requirement[:100]}...")

@@ -1,16 +1,10 @@
 <template>
-  <div class="session-badge" :class="{ expanded: menuOpen }" v-if="user">
-    <button
-      type="button"
-      class="badge-toggle"
-      :aria-expanded="menuOpen"
-      aria-label="Cuenta"
-      @click="menuOpen = !menuOpen"
-    >{{ initial }}</button>
+  <div class="session-badge" ref="badgeRef" v-if="user">
     <span class="email" :title="user.email">{{ user.email }}</span>
     <span class="plan" :class="'plan-' + user.plan">{{ planLabel }}</span>
-    <button v-if="isAdmin" type="button" class="link" @click="openAdmin">Usuarios</button>
-    <button type="button" class="link" @click="doLogout">Salir</button>
+    <span v-if="usageLabel" class="usage">{{ usageLabel }}</span>
+    <button v-if="isAdmin" type="button" class="link" @click="openAdmin">{{ labels.users }}</button>
+    <button type="button" class="link" @click="doLogout">{{ labels.logout }}</button>
   </div>
 
   <div v-if="showAdmin" class="admin-overlay" @click.self="showAdmin = false">
@@ -61,24 +55,59 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { authState, logout } from '../store/auth'
 import { listUsers, upsertUser } from '../api/auth'
 
+const { locale } = useI18n()
+const labels = computed(() => ({
+  es: { users: 'Usuarios', logout: 'Salir' },
+  en: { users: 'Users', logout: 'Sign out' },
+  zh: { users: '用户', logout: '退出' }
+}[locale.value] || { users: 'Usuarios', logout: 'Salir' }))
+const badgeRef = ref(null)
+let observer = null
+
+const updateHeight = () => {
+  const height = badgeRef.value ? badgeRef.value.getBoundingClientRect().height : 0
+  document.documentElement.style.setProperty('--session-bar-height', height + 'px')
+}
+onMounted(() => {
+  observer = new ResizeObserver(updateHeight)
+  if (badgeRef.value) observer.observe(badgeRef.value)
+  updateHeight()
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  document.documentElement.style.removeProperty('--session-bar-height')
+})
+
 const user = computed(() => authState.user)
+watch(user, async () => {
+  await nextTick()
+  observer?.disconnect()
+  if (badgeRef.value) observer?.observe(badgeRef.value)
+  updateHeight()
+})
 const isAdmin = computed(() => user.value?.role === 'admin')
+const usageLabel = computed(() => {
+  const u = user.value
+  if (!u || u.role === 'admin' || u.plan === 'admin') return ''
+  if (u.simulations_limit == null) return ''
+  return `${u.simulations_used ?? 0}/${u.simulations_limit}`
+})
+
 const planLabel = computed(() => {
   const plan = user.value?.plan
   if (user.value?.role === 'admin' || plan === 'admin') return 'Admin'
   if (plan === 'pro') return 'Pro'
   if (plan === 'starter') return 'Starter'
+  if (plan === 'free') return 'Gratis'
   return 'Activo'
 })
 
 const showAdmin = ref(false)
-// En móvil el badge queda como un botón chico que se despliega al tocarlo
-const menuOpen = ref(false)
-const initial = computed(() => (user.value?.email || '?').charAt(0).toUpperCase())
 const users = ref([])
 const busy = ref(false)
 const adminError = ref('')
@@ -137,48 +166,55 @@ async function doLogout() {
 
 <style scoped>
 .session-badge {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 9999;
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 28px);
-  padding: 6px 10px;
-  background: rgba(10, 10, 10, 0.88);
-  color: #eaeaea;
-  border: 1px solid #2c2c2c;
-  font-size: 11px;
-  backdrop-filter: blur(6px);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 40px;
+  padding: 4px 40px;
+  background: #0a2433;
+  color: #eaf6fa;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.18);
+  font-size: 12px;
 }
 .email {
-  max-width: 190px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #bdbdbd;
+  color: #eaf6fa;
 }
 .plan {
+  flex: none;
   padding: 2px 6px;
   font-weight: 700;
   letter-spacing: 0.5px;
   background: #333;
   color: #fff;
 }
-.plan-admin { background: #ff4500; }
-.plan-pro { background: #6d4aff; }
-.plan-starter { background: #1f8f5f; }
+.plan-admin { background: #b83200; }
+.plan-pro { background: #5936cc; }
+.plan-starter { background: #187347; }
+.plan-free { background: #0f5f78; }
+.usage { font-size: 12px; opacity: 0.85; }
 .link {
+  flex: none;
   background: none;
   border: none;
-  color: #ff7a45;
+  color: #ffae8a;
   cursor: pointer;
-  font-size: 11px;
-  padding: 0 2px;
+  font-size: 12px;
+  padding: 4px 2px;
+  min-height: 28px;
 }
 .link:hover { text-decoration: underline; }
-.badge-toggle { display: none; }
+.link:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 2px; }
 .link.small { font-size: 11px; }
 .admin-overlay {
   position: fixed;
@@ -251,43 +287,20 @@ th { color: #888; font-weight: 400; text-transform: uppercase; font-size: 10px; 
 }
 @media (max-width: 768px) {
   .session-badge {
-    left: auto;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    padding: 0;
-    gap: 0;
-    background: transparent;
-    border: none;
-    backdrop-filter: none;
-    flex-direction: row-reverse;
+    min-height: 44px;
+    padding: env(safe-area-inset-top) 12px 0;
+    gap: 2px 8px;
+    justify-content: space-between;
   }
-  .badge-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid #2c2c2c;
-    background: rgba(10, 10, 10, 0.9);
-    color: #fff;
-    font-weight: 700;
-    font-size: 16px;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  .session-badge .email {
+    flex: 1 1 60px;
+    max-width: none;
   }
-  .session-badge > :not(.badge-toggle) { display: none; }
-  .session-badge.expanded {
-    left: 12px;
-    gap: 10px;
-    padding: 6px 6px 6px 12px;
-    background: rgba(10, 10, 10, 0.94);
-    border: 1px solid #2c2c2c;
-    font-size: 13px;
+  .session-badge .link {
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 14px;
   }
-  .session-badge.expanded > * { display: inline-flex; }
-  .session-badge.expanded .email { display: block; flex: 1; min-width: 0; max-width: none; }
-  .session-badge.expanded .link { min-height: 44px; padding: 0 8px; font-size: 14px; }
   .admin-panel { max-height: 90vh; padding: 16px; }
   .add-form input,
   .add-form select { font-size: 16px; min-height: 44px; }

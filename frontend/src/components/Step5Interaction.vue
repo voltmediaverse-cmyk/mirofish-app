@@ -78,6 +78,10 @@
 
       <!-- RIGHT PANEL: Interaction Interface -->
       <div class="right-panel" ref="rightPanel">
+        <p v-if="interviewsLocked" class="plan-note">
+          Las entrevistas directas con perfiles del Paso 5 están disponibles solo en Pro.
+          <a href="https://ensayia.com/#precios">Ver planes</a>
+        </p>
         <!-- Unified Action Bar - Professional Design -->
         <div class="action-bar">
         <div class="action-bar-header">
@@ -266,7 +270,7 @@
               <div class="message-content">
                 <div class="message-header">
                   <span class="sender-name">
-                    {{ msg.role === 'user' ? 'You' : (chatTarget === 'report_agent' ? 'Report Agent' : (selectedAgent?.username || 'Agent')) }}
+                    {{ msg.role === 'user' ? 'You' : (chatTarget === 'report_agent' ? $t('common.reportAssistant') : (selectedAgent?.username || 'Agent')) }}
                   </span>
                   <span class="message-time">{{ formatTime(msg.timestamp) }}</span>
                 </div>
@@ -412,9 +416,17 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { authState } from '../store/auth'
 import { useI18n } from 'vue-i18n'
 import { chatWithReport, getReport, getAgentLog } from '../api/report'
 import { interviewAgents, getSimulationProfilesRealtime } from '../api/simulation'
+
+const interviewsLocked = computed(() => {
+  const user = authState.user
+  if (!user || authState.authDisabled) return false
+  if (user.role === 'admin' || user.plan === 'admin' || user.plan === 'pro') return false
+  return user.features ? user.features.interviews === false : true
+})
 
 const { t } = useI18n()
 
@@ -2574,6 +2586,8 @@ watch(() => props.simulationId, (newId) => {
   border-top: 1px solid #E5E7EB;
   margin: 24px 0;
 }
+.plan-note { margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
+.plan-note a { text-decoration: underline; }
 </style>
 
 <style>

@@ -57,7 +57,7 @@ def test_download_report_pdf_spanish(client):
     assert response.headers["Content-Disposition"] == f'attachment; filename="ensayia-{REPORT_ID}.pdf"'
     text = _text(response.data)
     for expected in [
-        "ENSAYIA · INFORME DE PREDICCIÓN",
+        "ENSAYIA · INFORME DE SIMULACIÓN",
         "29/12/2026",
         REPORT_ID,
         "Predicción para España",

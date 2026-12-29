@@ -14,3 +14,6 @@ export const listUsers = () => service({ url: '/api/auth/admin/users', method: '
 
 export const upsertUser = (data) =>
   service({ url: '/api/auth/admin/users', method: 'post', data })
+
+export const register = (email, password) =>
+  service({ url: '/api/auth/register', method: 'post', data: { email, password } })

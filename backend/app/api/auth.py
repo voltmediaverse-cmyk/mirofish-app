@@ -45,12 +45,17 @@ def me():
     user = auth.load_session_user(request.cookies.get(auth.SESSION_COOKIE_NAME))
     if not user:
         return jsonify({"success": True, "authenticated": False, "user": None})
+    snapshot = auth.plan_snapshot(user)
     return jsonify(
         {
             "success": True,
             "authenticated": True,
             "has_access": auth.has_access(user),
             "user": auth.session_user(user),
+            "plan": snapshot["plan"],
+            "simulations_used": snapshot["simulations_used"],
+            "simulations_limit": snapshot["simulations_limit"],
+            "features": snapshot["features"],
         }
     )
 
@@ -84,6 +89,42 @@ def login():
     auth.login_limiter.reset(key)
     logger.info("Login correcto: %s", email)
     return _login_response(user)
+
+
+
+@auth_bp.route("/register", methods=["POST"])
+def register():
+    """Alta gratuita: crea una cuenta con plan free y 1 simulación de prueba."""
+    body = _json_body()
+    email = auth.normalize_email(body.get("email"))
+    password = str(body.get("password") or "")
+    if not auth.is_valid_email(email):
+        return _error("Ingresá un email válido", 400, "invalid_email")
+    if len(password) < auth.PASSWORD_MIN_LENGTH:
+        return _error(
+            f"La contraseña debe tener al menos {auth.PASSWORD_MIN_LENGTH} caracteres",
+            400,
+            "weak_password",
+        )
+
+    key = _client_key(email)
+    if auth.login_limiter.is_blocked(key):
+        return _error("Demasiados intentos. Probá de nuevo en unos minutos.", 429, "rate_limited")
+
+    existing = auth.get_user_by_email(email)
+    if existing:
+        auth.login_limiter.record_failure(key)
+        return _error("Ya existe una cuenta con ese email. Iniciá sesión.", 409, "email_taken")
+
+    user = auth.create_user(
+        email,
+        password=password,
+        role="user",
+        plan="free",
+        subscription_status="active",
+    )
+    logger.info("Registro gratuito: %s", email)
+    return _login_response(user, 201)
 
 
 @auth_bp.route("/activate", methods=["POST"])
