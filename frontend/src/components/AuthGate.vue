@@ -1,8 +1,10 @@
 <template>
   <div class="auth-screen">
     <div class="auth-card">
-      <div class="brand">MIROFISH</div>
-      <p class="subtitle">Motor de inteligencia colectiva · Acceso de suscriptores</p>
+      <div class="brand">ENSAYIA</div>
+      <p class="subtitle">
+        {{ mode === 'activate' ? 'Activá tu suscripción a Ensayia' : 'Iniciá sesión para entrar a Ensayia' }}
+      </p>
 
       <div class="tabs" role="tablist">
         <button
@@ -22,7 +24,7 @@
       </div>
 
       <p v-if="mode === 'activate'" class="hint">
-        ¿Acabás de pagar? Ingresá el <strong>mismo email</strong> que usaste en el checkout y elegí tu contraseña
+        ¿Acabás de pagar tu suscripción a <strong>Ensayia</strong>? Ingresá el <strong>mismo email</strong> que usaste en el checkout y elegí tu contraseña
         (mínimo 8 caracteres).
       </p>
 
@@ -58,13 +60,21 @@
 
       <p class="footer">
         <template v-if="mode === 'login'">
-          ¿Primera vez después de pagar?
+          ¿Primera vez en Ensayia después de pagar?
           <a href="#" @click.prevent="switchMode('activate')">Activá tu suscripción</a>
         </template>
         <template v-else>
           ¿Ya tenés contraseña? <a href="#" @click.prevent="switchMode('login')">Iniciá sesión</a>
         </template>
       </p>
+
+      <p class="plans">
+        ¿Todavía no tenés suscripción?
+        <a href="https://ensayia.com/#precios">Conocé los planes de Ensayia</a>
+      </p>
+      <footer class="attribution">
+        <a href="https://github.com/voltmediaverse-cmyk/mirofish-app" target="_blank" rel="noopener noreferrer">{{ $t('branding.poweredBy') }}</a>
+      </footer>
     </div>
   </div>
 </template>
@@ -129,20 +139,23 @@ async function submit() {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: radial-gradient(circle at 20% 10%, #1f1f1f 0%, #0a0a0a 55%, #000 100%);
+  background: radial-gradient(circle at 20% 10%, #0a2433 0%, #071c28 35%, #031018 100%);
   color: #f2f2f2;
 }
 .auth-card {
   width: 100%;
   max-width: 420px;
-  background: #111;
-  border: 1px solid #2a2a2a;
+  background: #071c28;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 18px;
   padding: 36px 32px 28px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 .brand {
-  font-weight: 800;
-  letter-spacing: 4px;
+  color: #67e8f9;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: 3px;
   font-size: 22px;
 }
 .subtitle {
@@ -166,8 +179,8 @@ async function submit() {
   transition: background 0.15s, color 0.15s;
 }
 .tabs button.active {
-  background: #ff4500;
-  color: #fff;
+  background: #22d3ee;
+  color: #03202b;
   font-weight: 700;
 }
 .hint {
@@ -200,7 +213,7 @@ input {
   outline: none;
 }
 input:focus {
-  border-color: #ff4500;
+  border-color: #22d3ee;
 }
 .error {
   color: #ff6b5b;
@@ -227,8 +240,29 @@ input:focus {
   font-size: 12px;
   color: #8a8a8a;
 }
-.footer a {
-  color: #ff7a45;
+.footer a,
+.plans a {
+  color: #67e8f9;
+}
+.plans {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #b7cdd8;
+}
+.attribution {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(125, 211, 252, 0.18);
+  text-align: center;
+  font-size: 11px;
+}
+.attribution a {
+  color: #9fb8c4;
+  text-decoration: none;
+}
+.attribution a:hover {
+  text-decoration: underline;
 }
 @media (max-width: 768px) {
   .auth-screen {

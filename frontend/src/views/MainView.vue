@@ -3,7 +3,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="header-left">
-        <div class="brand" @click="router.push('/')">MIROFISH</div>
+        <div class="brand" @click="router.push('/')">ENSAYIA</div>
       </div>
       
       <div class="header-center">
@@ -455,10 +455,10 @@ onUnmounted(() => {
 }
 
 .brand {
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 800;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 700;
   font-size: 18px;
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
   cursor: pointer;
 }
 

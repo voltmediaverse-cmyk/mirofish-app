@@ -36,9 +36,12 @@
     "statusGeneratingOntology": "Generando ontología",
     "statusError": "Error"
   },
+  "branding": {
+    "poweredBy": "Impulsado por MiroFish (AGPL-3.0)"
+  },
   "meta": {
-    "title": "MiroFish - Predecí lo que viene",
-    "description": "MiroFish - Simulador de opinión pública en redes sociales"
+    "title": "Ensayia — Predecí lo que viene",
+    "description": "Ensayia - Simulador de opinión pública en redes sociales"
   },
   "nav": {
     "visitGithub": "Ver en GitHub"
@@ -49,7 +52,7 @@
     "heroTitle1": "Subí un documento,",
     "heroTitle2": "anticipá el futuro",
     "heroDesc": "A partir de un solo documento, {brand} extrae semillas de la realidad y genera automáticamente un mundo paralelo con hasta {agentScale}. Inyectá variables con mirada global para encontrar el {optimalSolution} en dinámicas grupales complejas.",
-    "heroDescBrand": "MiroFish",
+    "heroDescBrand": "Ensayia",
     "heroDescAgentScale": "millones de agentes",
     "heroDescOptimalSolution": "\"óptimo local\"",
     "slogan": "Que los agentes ensayen el futuro y tus decisiones ganen",
@@ -78,10 +81,10 @@
     "inputParams": "Datos de la simulación",
     "simulationPrompt": "Paso 2 · Escribí tu pregunta o escenario",
     "promptPlaceholder": "Describí en lenguaje natural qué querés simular o predecir. Ej.: ¿Cómo reaccionaría el público si subimos el precio un 15%?",
-    "engineBadge": "Motor: MiroFish-V1.0",
+    "engineBadge": "Motor: Ensayia-V1.0",
     "startEngine": "Iniciar simulación",
     "initializing": "Iniciando...",
-    "introDesc": "Subí un documento, describí un escenario y MiroFish simula cómo reaccionarían miles de personas en redes sociales.",
+    "introDesc": "Subí un documento, describí un escenario y Ensayia simula cómo reaccionarían miles de personas en redes sociales.",
     "quickExamples": "Ejemplos rápidos:",
     "startHint": "Subí un archivo o pegá un texto, y escribí tu pregunta para empezar.",
     "examples": {
@@ -194,7 +197,7 @@
     "setupComplete": "Preparación completa",
     "setupCompleteDesc": "El entorno de simulación está listo. Ya podés iniciar la simulación.",
     "roundsConfig": "Configuración de rondas",
-    "roundsConfigDesc": "MiroFish planifica simular {hours} horas reales; cada ronda representa {minutesPerRound} minutos",
+    "roundsConfigDesc": "Ensayia planifica simular {hours} horas reales; cada ronda representa {minutesPerRound} minutos",
     "customToggle": "Personalizar",
     "roundsUnit": "rondas",
     "estimatedDuration": "Con 100 agentes: aprox. ~{minutes} minutos",
@@ -306,7 +309,7 @@
     "selectChatTarget": "Elegí con quién conversar",
     "sendSurvey": "Enviar encuesta al mundo",
     "reportAgentChat": "Report Agent - Chat",
-    "reportAgentDesc": "Versión conversacional del agente que generó el informe, con acceso a 4 herramientas profesionales y a toda la memoria de MiroFish",
+    "reportAgentDesc": "Versión conversacional del agente que generó el informe, con acceso a 4 herramientas profesionales y a toda la memoria de Ensayia",
     "toolInsightForge": "InsightForge · Atribución profunda",
     "toolInsightForgeDesc": "Cruza los datos semilla del mundo real con el estado de la simulación, combinando memoria global y local para un análisis de atribución profundo en el tiempo",
     "toolPanoramaSearch": "PanoramaSearch · Seguimiento completo",

@@ -2,7 +2,7 @@
   <div class="process-page">
     <!-- 顶部导航栏 -->
     <nav class="navbar">
-      <div class="nav-brand" @click="goHome">MIROFISH</div>
+      <div class="nav-brand" @click="goHome">ENSAYIA</div>
       
       <!-- 中间步骤指示器 -->
       <div class="nav-center">
@@ -1130,9 +1130,10 @@ onUnmounted(() => {
 }
 
 .nav-brand {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
   font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 1.5px;
   cursor: pointer;
   transition: opacity 0.2s;
 }

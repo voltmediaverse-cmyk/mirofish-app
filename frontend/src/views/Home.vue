@@ -2,7 +2,7 @@
   <div class="home-container">
     <!-- 顶部导航栏 -->
     <nav class="navbar">
-      <div class="nav-brand">MIROFISH</div>
+      <div class="nav-brand">ENSAYIA</div>
       <div class="nav-links">
         <LanguageSwitcher />
       </div>
@@ -251,6 +251,10 @@
           </div>
         </div>
       </section>
+
+      <footer class="home-footer">
+        <a href="https://github.com/voltmediaverse-cmyk/mirofish-app" target="_blank" rel="noopener noreferrer">{{ $t('branding.poweredBy') }}</a>
+      </footer>
     </div>
   </div>
 </template>
@@ -534,7 +538,7 @@ const startSimulation = () => {
 /* 顶部导航 */
 .navbar {
   height: 60px;
-  background: var(--black);
+  background: #031018;
   color: var(--white);
   display: flex;
   justify-content: space-between;
@@ -543,9 +547,10 @@ const startSimulation = () => {
 }
 
 .nav-brand {
-  font-family: var(--font-mono);
-  font-weight: 800;
-  letter-spacing: 1px;
+  color: #67e8f9;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: 1.5px;
   font-size: 1.2rem;
 }
 
@@ -580,6 +585,21 @@ const startSimulation = () => {
   max-width: 1400px;
   margin: 0 auto;
   padding: 60px 40px;
+}
+
+.home-footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e5e5;
+  text-align: center;
+  font-size: 12px;
+}
+.home-footer a {
+  color: #666;
+  text-decoration: none;
+}
+.home-footer a:hover {
+  text-decoration: underline;
 }
 
 /* Hero 区域 */

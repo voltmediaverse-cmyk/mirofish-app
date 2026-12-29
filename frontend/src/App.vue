@@ -1,5 +1,5 @@
 <template>
-  <div v-if="authState.loading" class="auth-loading">MIROFISH</div>
+  <div v-if="authState.loading" class="auth-loading">ENSAYIA</div>
   <AuthGate v-else-if="!authState.authenticated" :server-error="authState.error" />
   <template v-else>
     <router-view />
@@ -43,6 +43,7 @@ onBeforeUnmount(() => {
 }
 
 .auth-loading {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
   min-height: 100vh;
   display: flex;
   align-items: center;
