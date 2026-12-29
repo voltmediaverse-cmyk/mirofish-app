@@ -27,9 +27,21 @@ def set_locale(locale: str):
 
 def get_locale() -> str:
     if has_request_context():
-        raw = request.headers.get('Accept-Language', 'zh')
-        return raw if raw in _translations else 'zh'
-    return getattr(_thread_local, 'locale', 'zh')
+        raw = request.headers.get('Accept-Language')
+        normalized = _normalize_locale(raw)
+        return normalized or 'es'
+    stored = getattr(_thread_local, 'locale', None)
+    return _normalize_locale(stored) or 'es'
+
+
+def _normalize_locale(raw):
+    """'es-UY,es;q=0.9' -> 'es'. Devuelve None si no hay traducción."""
+    if not raw or not isinstance(raw, str):
+        return None
+    if raw in _translations:
+        return raw
+    primary = raw.strip().lower().replace('_', '-').split(',')[0].split(';')[0].split('-')[0]
+    return primary if primary in _translations else None
 
 
 def t(key: str, **kwargs) -> str:

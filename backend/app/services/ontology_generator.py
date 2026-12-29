@@ -9,6 +9,7 @@ import re
 from typing import Dict, Any, List, Optional
 from ..utils.llm_client import LLMClient
 from ..utils.locale import get_language_instruction
+from ..utils.language import apply_language_directive, detect_content_language
 from ..utils.file_parser import split_text_into_chunks
 from ..utils.ontology import (
     MAX_ONTOLOGY_TYPES,
@@ -224,8 +225,12 @@ class OntologyGenerator:
             additional_context
         )
         
-        lang_instruction = get_language_instruction()
-        system_prompt = f"{ONTOLOGY_SYSTEM_PROMPT}\n\n{lang_instruction}\nIMPORTANT: Entity type names MUST be in English PascalCase (e.g., 'PersonEntity', 'MediaOrganization'). Relationship type names MUST be in English UPPER_SNAKE_CASE (e.g., 'WORKS_FOR'). Attribute names MUST be in English snake_case. Only description fields and analysis_summary should use the specified language above."
+        output_language = detect_content_language(simulation_requirement, *(document_texts or []))
+        system_prompt = apply_language_directive(
+            f"{ONTOLOGY_SYSTEM_PROMPT}\n\nIMPORTANT: Entity type names MUST be in English PascalCase (e.g., 'PersonEntity', 'MediaOrganization'). Relationship type names MUST be in English UPPER_SNAKE_CASE (e.g., 'WORKS_FOR'). Attribute names MUST be in English snake_case. Only description fields and analysis_summary should use the specified language above.",
+            output_language,
+        )
+        user_message = apply_language_directive(user_message, output_language)
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_message}

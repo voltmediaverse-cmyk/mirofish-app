@@ -19,6 +19,7 @@ from openai import OpenAI
 from ..config import Config
 from ..utils.logger import get_logger
 from ..utils.locale import get_language_instruction, get_locale, set_locale, t
+from ..utils.language import apply_language_directive, detect_content_language
 from ..utils.openai_chat_compat import create_chat_completion, extract_chat_completion_text
 from ..utils.zep import (
     call_zep_read_with_retry,
@@ -564,6 +565,12 @@ class OasisProfileGenerator:
                 entity_name, entity_type, entity_summary, entity_attributes, context
             )
 
+        prompt = apply_language_directive(
+            prompt,
+            getattr(self, "output_language", None)
+            or detect_content_language(entity_name, entity_summary, context),
+        )
+
         # 尝试多次生成，直到成功或达到最大重试次数
         max_attempts = 3
         last_error = None
@@ -716,7 +723,8 @@ class OasisProfileGenerator:
     def _get_system_prompt(self, is_individual: bool) -> str:
         """获取系统提示词"""
         base_prompt = "你是社交媒体用户画像生成专家。生成详细、真实的人设用于舆论模拟,最大程度还原已有现实情况。必须返回有效的JSON格式，所有字符串值不能包含未转义的换行符。"
-        return f"{base_prompt}\n\n{get_language_instruction()}"
+        language = getattr(self, "output_language", None) or detect_content_language()
+        return apply_language_directive(base_prompt, language)
     
     def _build_individual_persona_prompt(
         self,
@@ -762,7 +770,7 @@ class OasisProfileGenerator:
 重要:
 - 所有字段值必须是字符串或数字，不要使用换行符
 - persona必须是一段连贯的文字描述
-- {get_language_instruction()} (gender字段必须用英文male/female)
+- {apply_language_directive("Write the persona text in the required output language.", getattr(self, "output_language", None) or detect_content_language())} (gender must be English male/female)
 - 内容要与实体信息保持一致
 - age必须是有效的整数，gender必须是"male"或"female"
 """
@@ -811,7 +819,7 @@ class OasisProfileGenerator:
 重要:
 - 所有字段值必须是字符串或数字，不允许null值
 - persona必须是一段连贯的文字描述，不要使用换行符
-- {get_language_instruction()} (gender字段必须用英文"other")
+- {apply_language_directive("Write the persona text in the required output language.", getattr(self, "output_language", None) or detect_content_language())} (gender must be English "other")
 - age必须是整数30，gender必须是字符串"other"
 - 机构账号发言要符合其身份定位"""
     

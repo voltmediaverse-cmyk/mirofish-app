@@ -18,6 +18,7 @@ from ..config import Config
 from ..utils.logger import get_logger
 from ..utils.llm_client import LLMClient
 from ..utils.locale import get_locale, t
+from ..utils.language import apply_language_directive, detect_content_language, pick
 from ..utils.zep_paging import fetch_all_nodes, fetch_all_edges
 from ..utils.zep import (
     call_zep_read_with_retry,
@@ -1358,7 +1359,37 @@ class ZepToolsService:
             "5. 每个问题的回答之间用空行分隔\n"
             "6. 回答要有实质内容，每个问题至少回答2-3句话\n\n"
         )
-        optimized_prompt = f"{INTERVIEW_PROMPT_PREFIX}{combined_prompt}"
+        interview_language = detect_content_language(interview_requirement, simulation_requirement, combined_prompt)
+        if interview_language == "zh":
+            optimized_prompt = f"{INTERVIEW_PROMPT_PREFIX}{combined_prompt}"
+        elif interview_language == "en":
+            optimized_prompt = (
+                "You are being interviewed. Based on your persona, all your past memories and actions, "
+                "answer the following questions directly in plain text.\n"
+                "Requirements:\n"
+                "1. Answer in natural English; do not call any tools\n"
+                "2. Do not return JSON or tool-call formats\n"
+                "3. Do not use Markdown headings (such as #, ##, ###)\n"
+                "4. Answer each question in order, starting each answer with 'Question X:' (X is the question number)\n"
+                "5. Separate answers with a blank line\n"
+                "6. Give substantive answers, at least 2-3 sentences per question\n"
+                "7. Write strictly in English. Do not answer in Chinese.\n\n"
+                f"{combined_prompt}"
+            )
+        else:
+            optimized_prompt = (
+                "Estás siendo entrevistado. Según tu perfil, todos tus recuerdos y acciones previas, "
+                "respondé las siguientes preguntas directamente en texto.\n"
+                "Requisitos:\n"
+                "1. Respondé en español natural; no llames a ninguna herramienta\n"
+                "2. No devuelvas JSON ni formatos de llamada a herramientas\n"
+                "3. No uses títulos Markdown (como #, ##, ###)\n"
+                "4. Respondé cada pregunta en orden, empezando cada respuesta con 'Pregunta X:' (X es el número)\n"
+                "5. Separá las respuestas con una línea en blanco\n"
+                "6. Dá respuestas con contenido, al menos 2-3 oraciones por pregunta\n"
+                "7. Respondé estrictamente en español natural. No respondas en chino.\n\n"
+                f"{combined_prompt}"
+            )
         
         # Step 4: 调用真实的采访API（不指定platform，默认双平台同时采访）
         try:
@@ -1599,6 +1630,9 @@ class ZepToolsService:
 {json.dumps(agent_summaries, ensure_ascii=False, indent=2)}
 
 请选择最多{max_agents}个最适合采访的Agent，并说明选择理由。"""
+        _lang = detect_content_language(interview_requirement, simulation_requirement)
+        system_prompt = apply_language_directive(system_prompt, _lang)
+        user_prompt = apply_language_directive(user_prompt, _lang)
 
         try:
             response = self.llm.chat_json(
@@ -1658,6 +1692,9 @@ class ZepToolsService:
 采访对象角色：{', '.join(agent_roles)}
 
 请生成3-5个采访问题。"""
+        _lang = detect_content_language(interview_requirement, simulation_requirement)
+        system_prompt = apply_language_directive(system_prompt, _lang)
+        user_prompt = apply_language_directive(user_prompt, _lang)
 
         try:
             response = self.llm.chat_json(
@@ -1668,14 +1705,26 @@ class ZepToolsService:
                 temperature=0.5
             )
             
-            return response.get("questions", [f"关于{interview_requirement}，您有什么看法？"])
+            return response.get("questions", [pick(_lang, f"¿Qué opinás sobre {interview_requirement}?", f"What do you think about {interview_requirement}?", f"关于{interview_requirement}，您有什么看法？")])
             
         except Exception as e:
             logger.warning(t("console.generateInterviewQuestionsFailed", error=e))
+            if _lang == "zh":
+                return [
+                    f"关于{interview_requirement}，您的观点是什么？",
+                    "这件事对您或您所代表的群体有什么影响？",
+                    "您认为应该如何解决或改进这个问题？"
+                ]
+            if _lang == "en":
+                return [
+                    f"What is your view on {interview_requirement}?",
+                    "How does this affect you or the group you represent?",
+                    "How do you think this issue should be solved or improved?",
+                ]
             return [
-                f"关于{interview_requirement}，您的观点是什么？",
-                "这件事对您或您所代表的群体有什么影响？",
-                "您认为应该如何解决或改进这个问题？"
+                f"¿Cuál es tu opinión sobre {interview_requirement}?",
+                "¿Cómo te afecta esto a vos o al grupo que representás?",
+                "¿Cómo creés que se debería resolver o mejorar este tema?",
             ]
     
     def _generate_interview_summary(
@@ -1686,7 +1735,7 @@ class ZepToolsService:
         """生成采访摘要"""
         
         if not interviews:
-            return "未完成任何采访"
+            return pick(detect_content_language(interview_requirement), "No se completó ninguna entrevista", "No interviews were completed", "未完成任何采访")
         
         # 收集所有采访内容
         interview_texts = []
@@ -1716,6 +1765,9 @@ class ZepToolsService:
 {"".join(interview_texts)}
 
 请生成采访摘要。"""
+        _lang = detect_content_language(interview_requirement)
+        system_prompt = apply_language_directive(system_prompt, _lang)
+        user_prompt = apply_language_directive(user_prompt, _lang)
 
         try:
             summary = self.llm.chat(

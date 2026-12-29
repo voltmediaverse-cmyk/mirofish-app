@@ -21,6 +21,7 @@ from ..services.simulation_runner import (
 from ..services.zep_graph_memory_updater import ZepGraphMemoryManager
 from ..utils.logger import get_logger
 from ..utils.locale import t, get_locale, set_locale
+from ..utils.language import detect_content_language, pick
 from ..utils.zep_lifecycle import get_graph_readers, graph_lifecycle_lock
 from ..models.project import ProjectManager, ProjectStatus
 
@@ -55,22 +56,33 @@ def _get_default_platform(simulation_id: str) -> str:
 INTERVIEW_PROMPT_PREFIX = "结合你的人设、所有的过往记忆与行动，不调用任何工具直接用文本回复我："
 
 
-def optimize_interview_prompt(prompt: str) -> str:
+INTERVIEW_PROMPT_PREFIX_ES = (
+    "Respondé según tu perfil, todos tus recuerdos y acciones previas, "
+    "sin llamar a ninguna herramienta y directamente en texto, en español natural: "
+)
+INTERVIEW_PROMPT_PREFIX_EN = (
+    "Based on your persona, all your past memories and actions, answer directly in plain text "
+    "without calling any tools, in natural English: "
+)
+INTERVIEW_LANGUAGE_SUFFIX = {
+    "es": "\n\nRespondé estrictamente en español natural. No respondas en chino.",
+    "en": "\n\nAnswer strictly in natural English. Do not answer in Chinese.",
+    "zh": "",
+}
+
+
+def optimize_interview_prompt(prompt: str, language: str = None) -> str:
     """
-    优化Interview提问，添加前缀避免Agent调用工具
-    
-    Args:
-        prompt: 原始提问
-        
-    Returns:
-        优化后的提问
+    优化Interview提问，添加前缀避免Agent调用工具，并要求用场景语言回答。
     """
     if not prompt:
         return prompt
-    # 避免重复添加前缀
-    if prompt.startswith(INTERVIEW_PROMPT_PREFIX):
+    lang = detect_content_language(prompt, explicit=language)
+    prefix = pick(lang, INTERVIEW_PROMPT_PREFIX_ES, INTERVIEW_PROMPT_PREFIX_EN, INTERVIEW_PROMPT_PREFIX)
+    known_prefixes = (INTERVIEW_PROMPT_PREFIX, INTERVIEW_PROMPT_PREFIX_ES, INTERVIEW_PROMPT_PREFIX_EN)
+    if prompt.startswith(known_prefixes):
         return prompt
-    return f"{INTERVIEW_PROMPT_PREFIX}{prompt}"
+    return f"{prefix}{prompt}{INTERVIEW_LANGUAGE_SUFFIX.get(lang, '')}"
 
 
 # ============== 实体读取接口 ==============

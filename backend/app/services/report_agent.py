@@ -21,7 +21,8 @@ from enum import Enum
 from ..config import Config
 from ..utils.llm_client import LLMClient
 from ..utils.logger import get_logger
-from ..utils.locale import get_language_instruction, t
+from ..utils.locale import get_language_instruction, set_locale, t
+from ..utils.language import apply_language_directive, detect_content_language, pick
 from .zep_tools import (
     ZepToolsService, 
     SearchResult, 
@@ -863,6 +864,129 @@ CHAT_SYSTEM_PROMPT_TEMPLATE = """\
 CHAT_OBSERVATION_SUFFIX = "\n\n请简洁回答问题。"
 
 
+
+# ═══════════════════════════════════════════════════════════════
+# Textos fijos localizados (evitan que se cuele chino en informes es/en)
+# ═══════════════════════════════════════════════════════════════
+
+TOOL_DESC_INSIGHT_FORGE_ES = """\
+[Búsqueda de insights en profundidad - herramienta potente]
+Descompone tu pregunta en varias subpreguntas, busca en el grafo de la simulación desde
+varios ángulos (búsqueda semántica, análisis de entidades, cadenas de relaciones) y
+devuelve el material más completo: hechos textuales citables, insights de entidades clave
+y análisis de relaciones. Úsala para analizar un tema a fondo o reunir material para una sección."""
+
+TOOL_DESC_PANORAMA_SEARCH_ES = """\
+[Búsqueda panorámica - vista completa]
+Obtiene la visión completa de los resultados de la simulación: todos los nodos y relaciones
+relevantes, distinguiendo hechos vigentes de hechos históricos o vencidos, y cómo evolucionó
+la opinión. Úsala para entender la evolución completa de un evento."""
+
+TOOL_DESC_QUICK_SEARCH_ES = """\
+[Búsqueda simple - consulta rápida]
+Herramienta liviana para consultas simples y directas: encontrar un dato concreto o
+verificar un hecho. Devuelve los hechos más relevantes para la consulta."""
+
+TOOL_DESC_INTERVIEW_AGENTS_ES = """\
+[Entrevista en profundidad - entrevistas reales a agentes (ambas plataformas)]
+Llama a la API de entrevistas del entorno OASIS para entrevistar de verdad a los agentes de
+la simulación y obtener sus respuestas originales en Twitter y Reddit. Selecciona los agentes
+más relevantes para el tema, genera preguntas y reúne las respuestas, con citas clave y una
+comparación de opiniones. Requiere que el entorno OASIS esté disponible."""
+
+TOOL_DESC_INSIGHT_FORGE_EN = """\
+[Deep insight search - powerful retrieval tool]
+Breaks your question into sub-questions, searches the simulation graph from several angles
+(semantic search, entity analysis, relationship chains) and returns the most complete
+material: quotable facts, key entity insights and relationship analysis."""
+
+TOOL_DESC_PANORAMA_SEARCH_EN = """\
+[Panorama search - full overview]
+Gets the full picture of the simulation results: all relevant nodes and relationships,
+separating current facts from historical/expired ones and showing how opinion evolved."""
+
+TOOL_DESC_QUICK_SEARCH_EN = """\
+[Simple search - quick lookup]
+Lightweight tool for simple, direct lookups: find a specific piece of information or verify
+a fact. Returns the facts most relevant to the query."""
+
+TOOL_DESC_INTERVIEW_AGENTS_EN = """\
+[In-depth interview - real agent interviews (both platforms)]
+Calls the OASIS interview API to interview the simulated agents and get their original
+answers on Twitter and Reddit, with key quotes and a comparison of viewpoints."""
+
+_TOOL_DESCS_LOCALIZED = {
+    "insight_forge": (TOOL_DESC_INSIGHT_FORGE_ES, TOOL_DESC_INSIGHT_FORGE_EN, TOOL_DESC_INSIGHT_FORGE),
+    "panorama_search": (TOOL_DESC_PANORAMA_SEARCH_ES, TOOL_DESC_PANORAMA_SEARCH_EN, TOOL_DESC_PANORAMA_SEARCH),
+    "quick_search": (TOOL_DESC_QUICK_SEARCH_ES, TOOL_DESC_QUICK_SEARCH_EN, TOOL_DESC_QUICK_SEARCH),
+    "interview_agents": (TOOL_DESC_INTERVIEW_AGENTS_ES, TOOL_DESC_INTERVIEW_AGENTS_EN, TOOL_DESC_INTERVIEW_AGENTS),
+}
+
+
+def _localized_react_templates(language):
+    """Plantillas del ciclo ReACT en el idioma de salida."""
+    if language == "zh":
+        return {
+            "observation": REACT_OBSERVATION_TEMPLATE,
+            "insufficient": REACT_INSUFFICIENT_TOOLS_MSG,
+            "insufficient_alt": REACT_INSUFFICIENT_TOOLS_MSG_ALT,
+            "tool_limit": REACT_TOOL_LIMIT_MSG,
+            "unused": REACT_UNUSED_TOOLS_HINT,
+            "force_final": REACT_FORCE_FINAL_MSG,
+        }
+    if language == "en":
+        return {
+            "observation": (
+                "Observation (retrieval result):\n\n"
+                "=== Tool {tool_name} returned ===\n{result}\n\n"
+                "===============================================================\n"
+                "Tool calls used: {tool_calls_count}/{max_tool_calls} (used: {used_tools_str}){unused_hint}\n"
+                "- If the information is sufficient: start with \"Final Answer:\" and write the section content (you must quote the sources above)\n"
+                "- If you need more information: call one tool to keep searching\n"
+                "==============================================================="
+            ),
+            "insufficient": (
+                "[Note] You have only called tools {tool_calls_count} time(s); at least {min_tool_calls} are required. "
+                "Call a tool to get more simulation data before writing the Final Answer.{unused_hint}"
+            ),
+            "insufficient_alt": (
+                "Only {tool_calls_count} tool call(s) so far; at least {min_tool_calls} are required. "
+                "Call a tool to get simulation data.{unused_hint}"
+            ),
+            "tool_limit": (
+                "Tool call limit reached ({tool_calls_count}/{max_tool_calls}); you cannot call more tools. "
+                'Now write the section content based on the information gathered, starting with "Final Answer:".'
+            ),
+            "unused": "\n💡 You have not used yet: {unused_list}. Try different tools to get multiple angles.",
+            "force_final": "The tool call limit was reached. Write \"Final Answer:\" now and produce the section content.",
+        }
+    return {
+        "observation": (
+            "Observation (resultado de la búsqueda):\n\n"
+            "=== La herramienta {tool_name} devolvió ===\n{result}\n\n"
+            "===============================================================\n"
+            "Herramientas llamadas: {tool_calls_count}/{max_tool_calls} (usadas: {used_tools_str}){unused_hint}\n"
+            "- Si la información es suficiente: empezá con \"Final Answer:\" y escribí el contenido de la sección (citando las fuentes anteriores)\n"
+            "- Si necesitás más información: llamá a una herramienta para seguir buscando\n"
+            "==============================================================="
+        ),
+        "insufficient": (
+            "[Atención] Solo llamaste a herramientas {tool_calls_count} vez/veces; se necesitan al menos {min_tool_calls}. "
+            "Llamá a una herramienta para obtener más datos de la simulación antes de escribir el Final Answer.{unused_hint}"
+        ),
+        "insufficient_alt": (
+            "Hasta ahora llamaste a herramientas {tool_calls_count} vez/veces; se necesitan al menos {min_tool_calls}. "
+            "Llamá a una herramienta para obtener datos de la simulación.{unused_hint}"
+        ),
+        "tool_limit": (
+            "Se alcanzó el límite de llamadas a herramientas ({tool_calls_count}/{max_tool_calls}); no podés llamar a más. "
+            'Escribí ahora el contenido de la sección con la información obtenida, empezando con "Final Answer:".'
+        ),
+        "unused": "\n💡 Todavía no usaste: {unused_list}. Probá herramientas distintas para obtener varios ángulos.",
+        "force_final": "Se alcanzó el límite de llamadas a herramientas. Escribí \"Final Answer:\" ahora y generá el contenido de la sección.",
+    }
+
+
 # ═══════════════════════════════════════════════════════════════
 # ReportAgent 主类
 # ═══════════════════════════════════════════════════════════════
@@ -893,7 +1017,8 @@ class ReportAgent:
         simulation_id: str,
         simulation_requirement: str,
         llm_client: Optional[LLMClient] = None,
-        zep_tools: Optional[ZepToolsService] = None
+        zep_tools: Optional[ZepToolsService] = None,
+        language: Optional[str] = None
     ):
         """
         初始化Report Agent
@@ -908,6 +1033,8 @@ class ReportAgent:
         self.graph_id = graph_id
         self.simulation_id = simulation_id
         self.simulation_requirement = simulation_requirement
+        # Idioma de salida: explícito > texto del escenario > Accept-Language > español
+        self.language = detect_content_language(simulation_requirement, explicit=language)
         
         self.llm = llm_client or LLMClient()
         self.zep_tools = zep_tools or ZepToolsService()
@@ -924,37 +1051,42 @@ class ReportAgent:
     
     def _define_tools(self) -> Dict[str, Dict[str, Any]]:
         """定义可用工具"""
+        lang = getattr(self, "language", "zh")
+        desc = {
+            name: pick(lang, variants[0], variants[1], variants[2])
+            for name, variants in _TOOL_DESCS_LOCALIZED.items()
+        }
         return {
             "insight_forge": {
                 "name": "insight_forge",
-                "description": TOOL_DESC_INSIGHT_FORGE,
+                "description": desc["insight_forge"],
                 "parameters": {
-                    "query": "你想深入分析的问题或话题",
-                    "report_context": "当前报告章节的上下文（可选，有助于生成更精准的子问题）"
+                    "query": pick(lang, "La pregunta o tema que querés analizar en profundidad", "The question or topic to analyze in depth", "你想深入分析的问题或话题"),
+                    "report_context": pick(lang, "Contexto de la sección actual del informe (opcional)", "Context of the current report section (optional)", "当前报告章节的上下文（可选，有助于生成更精准的子问题）")
                 }
             },
             "panorama_search": {
                 "name": "panorama_search",
-                "description": TOOL_DESC_PANORAMA_SEARCH,
+                "description": desc["panorama_search"],
                 "parameters": {
-                    "query": "搜索查询，用于相关性排序",
-                    "include_expired": "是否包含过期/历史内容（默认True）"
+                    "query": pick(lang, "Consulta de búsqueda, usada para ordenar por relevancia", "Search query, used for relevance ranking", "搜索查询，用于相关性排序"),
+                    "include_expired": pick(lang, "Si incluir contenido vencido/histórico (por defecto True)", "Whether to include expired/historical content (default True)", "是否包含过期/历史内容（默认True）")
                 }
             },
             "quick_search": {
                 "name": "quick_search",
-                "description": TOOL_DESC_QUICK_SEARCH,
+                "description": desc["quick_search"],
                 "parameters": {
-                    "query": "搜索查询字符串",
-                    "limit": "返回结果数量（可选，默认10）"
+                    "query": pick(lang, "Texto de la consulta de búsqueda", "Search query string", "搜索查询字符串"),
+                    "limit": pick(lang, "Cantidad de resultados (opcional, por defecto 10)", "Number of results (optional, default 10)", "返回结果数量（可选，默认10）")
                 }
             },
             "interview_agents": {
                 "name": "interview_agents",
-                "description": TOOL_DESC_INTERVIEW_AGENTS,
+                "description": desc["interview_agents"],
                 "parameters": {
-                    "interview_topic": "采访主题或需求描述（如：'了解学生对宿舍甲醛事件的看法'）",
-                    "max_agents": "最多采访的Agent数量（可选，默认5，最大10）"
+                    "interview_topic": pick(lang, "Tema o necesidad de la entrevista (ej.: 'qué opinan los clientes del nuevo precio')", "Interview topic or requirement", "采访主题或需求描述（如：'了解学生对宿舍甲醛事件的看法'）"),
+                    "max_agents": pick(lang, "Máximo de agentes a entrevistar (opcional, por defecto 5, máximo 10)", "Maximum agents to interview (optional, default 5, max 10)", "最多采访的Agent数量（可选，默认5，最大10）")
                 }
             }
         }
@@ -1061,11 +1193,11 @@ class ReportAgent:
                 return json.dumps(result, ensure_ascii=False, indent=2)
             
             else:
-                return f"未知工具: {tool_name}。请使用以下工具之一: insight_forge, panorama_search, quick_search"
+                return pick(self.language, f"Herramienta desconocida: {tool_name}. Usá una de: insight_forge, panorama_search, quick_search", f"Unknown tool: {tool_name}. Use one of: insight_forge, panorama_search, quick_search", f"未知工具: {tool_name}。请使用以下工具之一: insight_forge, panorama_search, quick_search")
                 
         except Exception as e:
             logger.error(t('report.toolExecFailed', toolName=tool_name, error=str(e)))
-            return f"工具执行失败: {str(e)}"
+            return pick(self.language, f"Falló la ejecución de la herramienta: {str(e)}", f"Tool execution failed: {str(e)}", f"工具执行失败: {str(e)}")
     
     # 合法的工具名称集合，用于裸 JSON 兜底解析时校验
     VALID_TOOL_NAMES = {"insight_forge", "panorama_search", "quick_search", "interview_agents"}
@@ -1132,12 +1264,12 @@ class ReportAgent:
     
     def _get_tools_description(self) -> str:
         """生成工具描述文本"""
-        desc_parts = ["可用工具："]
+        desc_parts = [pick(self.language, "Herramientas disponibles:", "Available tools:", "可用工具：")]
         for name, tool in self.tools.items():
             params_desc = ", ".join([f"{k}: {v}" for k, v in tool["parameters"].items()])
             desc_parts.append(f"- {name}: {tool['description']}")
             if params_desc:
-                desc_parts.append(f"  参数: {params_desc}")
+                desc_parts.append(f"  {pick(self.language, 'Parámetros', 'Parameters', '参数')}: {params_desc}")
         return "\n".join(desc_parts)
 
     @staticmethod
@@ -1202,7 +1334,7 @@ class ReportAgent:
         if progress_callback:
             progress_callback("planning", 30, t('progress.generatingOutline'))
         
-        system_prompt = f"{PLAN_SYSTEM_PROMPT}\n\n{get_language_instruction()}"
+        system_prompt = apply_language_directive(PLAN_SYSTEM_PROMPT, self.language)
         user_prompt = PLAN_USER_PROMPT_TEMPLATE.format(
             simulation_requirement=self.simulation_requirement,
             total_nodes=context.get('graph_statistics', {}).get('total_nodes', 0),
@@ -1211,6 +1343,7 @@ class ReportAgent:
             total_entities=context.get('total_entities', 0),
             related_facts_json=json.dumps(context.get('related_facts', [])[:10], ensure_ascii=False, indent=2),
         )
+        user_prompt = apply_language_directive(user_prompt, self.language)
 
         try:
             response = self.llm.chat_json(
@@ -1233,7 +1366,7 @@ class ReportAgent:
                 ))
             
             outline = ReportOutline(
-                title=response.get("title", "模拟分析报告"),
+                title=response.get("title", pick(self.language, "Informe de análisis de la simulación", "Simulation analysis report", "模拟分析报告")),
                 summary=response.get("summary", ""),
                 sections=sections
             )
@@ -1248,12 +1381,12 @@ class ReportAgent:
             logger.error(t('report.outlinePlanFailed', error=str(e)))
             # 返回默认大纲（3个章节，作为fallback）
             return ReportOutline(
-                title="未来预测报告",
-                summary="基于模拟预测的未来趋势与风险分析",
+                title=pick(self.language, "Informe de predicción", "Future prediction report", "未来预测报告"),
+                summary=pick(self.language, "Análisis de tendencias y riesgos futuros basado en la simulación", "Analysis of future trends and risks based on the simulation", "基于模拟预测的未来趋势与风险分析"),
                 sections=[
-                    ReportSection(title="预测场景与核心发现"),
-                    ReportSection(title="人群行为预测分析"),
-                    ReportSection(title="趋势展望与风险提示")
+                    ReportSection(title=pick(self.language, "Escenario previsto y hallazgos clave", "Predicted scenario and key findings", "预测场景与核心发现")),
+                    ReportSection(title=pick(self.language, "Análisis de la reacción de los distintos públicos", "Audience behavior prediction analysis", "人群行为预测分析")),
+                    ReportSection(title=pick(self.language, "Perspectivas y riesgos", "Outlook and risk warnings", "趋势展望与风险提示"))
                 ]
             )
     
@@ -1298,7 +1431,8 @@ class ReportAgent:
             section_title=section.title,
             tools_description=self._get_tools_description(),
         )
-        system_prompt = f"{system_prompt}\n\n{get_language_instruction()}"
+        system_prompt = apply_language_directive(system_prompt, self.language)
+        react = _localized_react_templates(self.language)
 
         # 构建用户prompt - 每个已完成章节各传入最大4000字
         if previous_sections:
@@ -1309,12 +1443,13 @@ class ReportAgent:
                 previous_parts.append(truncated)
             previous_content = "\n\n---\n\n".join(previous_parts)
         else:
-            previous_content = "（这是第一个章节）"
+            previous_content = pick(self.language, "(Esta es la primera sección)", "(This is the first section)", "（这是第一个章节）")
         
         user_prompt = SECTION_USER_PROMPT_TEMPLATE.format(
             previous_content=previous_content,
             section_title=section.title,
         )
+        user_prompt = apply_language_directive(user_prompt, self.language)
 
         messages = [
             {"role": "system", "content": system_prompt},
@@ -1330,7 +1465,10 @@ class ReportAgent:
         all_tools = {"insight_forge", "panorama_search", "quick_search", "interview_agents"}
 
         # 报告上下文，用于InsightForge的子问题生成
-        report_context = f"章节标题: {section.title}\n模拟需求: {self.simulation_requirement}"
+        report_context = (
+            f"{pick(self.language, 'Título de la sección', 'Section title', '章节标题')}: {section.title}\n"
+            f"{pick(self.language, 'Requisito de la simulación', 'Simulation requirement', '模拟需求')}: {self.simulation_requirement}"
+        )
         
         for iteration in range(max_iterations):
             if progress_callback:
@@ -1352,8 +1490,8 @@ class ReportAgent:
                 logger.warning(t('report.sectionIterNone', title=section.title, iteration=iteration + 1))
                 # 如果还有迭代次数，添加消息并重试
                 if iteration < max_iterations - 1:
-                    messages.append({"role": "assistant", "content": "（响应为空）"})
-                    messages.append({"role": "user", "content": "请继续生成内容。"})
+                    messages.append({"role": "assistant", "content": pick(self.language, "(Respuesta vacía)", "(Empty response)", "（响应为空）")})
+                    messages.append({"role": "user", "content": pick(self.language, "Continuá generando el contenido.", "Please continue generating the content.", "请继续生成内容。")})
                     continue
                 # 最后一次迭代也返回 None，跳出循环进入强制收尾
                 break
@@ -1379,11 +1517,24 @@ class ReportAgent:
                     messages.append({
                         "role": "user",
                         "content": (
-                            "【格式错误】你在一次回复中同时包含了工具调用和 Final Answer，这是不允许的。\n"
-                            "每次回复只能做以下两件事之一：\n"
-                            "- 调用一个工具（输出一个 <tool_call> 块，不要写 Final Answer）\n"
-                            "- 输出最终内容（以 'Final Answer:' 开头，不要包含 <tool_call>）\n"
-                            "请重新回复，只做其中一件事。"
+                            pick(
+                                self.language,
+                                "[Error de formato] En una misma respuesta incluiste una llamada a herramienta y el Final Answer, y eso no está permitido.\n"
+                                "Cada respuesta solo puede hacer una de estas dos cosas:\n"
+                                "- Llamar a una herramienta (un bloque <tool_call>, sin Final Answer)\n"
+                                "- Dar el contenido final (empezando con 'Final Answer:', sin <tool_call>)\n"
+                                "Respondé de nuevo haciendo solo una de las dos. Escribí en español.",
+                                "[Format error] Your reply included both a tool call and the Final Answer, which is not allowed.\n"
+                                "Each reply can only do one of these two things:\n"
+                                "- Call one tool (one <tool_call> block, no Final Answer)\n"
+                                "- Give the final content (starting with 'Final Answer:', no <tool_call>)\n"
+                                "Reply again doing only one of them. Write in English.",
+                                "【格式错误】你在一次回复中同时包含了工具调用和 Final Answer，这是不允许的。\n"
+                                "每次回复只能做以下两件事之一：\n"
+                                "- 调用一个工具（输出一个 <tool_call> 块，不要写 Final Answer）\n"
+                                "- 输出最终内容（以 'Final Answer:' 开头，不要包含 <tool_call>）\n"
+                                "请重新回复，只做其中一件事。",
+                            )
                         ),
                     })
                     continue
@@ -1418,10 +1569,10 @@ class ReportAgent:
                 if tool_calls_count < min_tool_calls:
                     messages.append({"role": "assistant", "content": cleaned_response})
                     unused_tools = all_tools - used_tools
-                    unused_hint = f"（这些工具还未使用，推荐用一下他们: {', '.join(unused_tools)}）" if unused_tools else ""
+                    unused_hint = pick(self.language, f"(Herramientas aún no usadas, conviene probarlas: {', '.join(unused_tools)})", f"(Tools not used yet, consider trying them: {', '.join(unused_tools)})", f"（这些工具还未使用，推荐用一下他们: {', '.join(unused_tools)}）") if unused_tools else ""
                     messages.append({
                         "role": "user",
-                        "content": REACT_INSUFFICIENT_TOOLS_MSG.format(
+                        "content": react["insufficient"].format(
                             tool_calls_count=tool_calls_count,
                             min_tool_calls=min_tool_calls,
                             unused_hint=unused_hint,
@@ -1450,7 +1601,7 @@ class ReportAgent:
                     messages.append({"role": "assistant", "content": cleaned_response})
                     messages.append({
                         "role": "user",
-                        "content": REACT_TOOL_LIMIT_MSG.format(
+                        "content": react["tool_limit"].format(
                             tool_calls_count=tool_calls_count,
                             max_tool_calls=self.MAX_TOOL_CALLS_PER_SECTION,
                         ),
@@ -1493,13 +1644,13 @@ class ReportAgent:
                 unused_tools = all_tools - used_tools
                 unused_hint = ""
                 if unused_tools and tool_calls_count < self.MAX_TOOL_CALLS_PER_SECTION:
-                    unused_hint = REACT_UNUSED_TOOLS_HINT.format(unused_list="、".join(unused_tools))
+                    unused_hint = react["unused"].format(unused_list=(", " if self.language != "zh" else "、").join(unused_tools))
 
                 cleaned_response = ReportAgent._strip_fake_tool_results(response)
                 messages.append({"role": "assistant", "content": cleaned_response})
                 messages.append({
                     "role": "user",
-                    "content": REACT_OBSERVATION_TEMPLATE.format(
+                    "content": react["observation"].format(
                         tool_name=call["name"],
                         result=result,
                         tool_calls_count=tool_calls_count,
@@ -1517,11 +1668,11 @@ class ReportAgent:
             if tool_calls_count < min_tool_calls:
                 # 工具调用次数不足，推荐未用过的工具
                 unused_tools = all_tools - used_tools
-                unused_hint = f"（这些工具还未使用，推荐用一下他们: {', '.join(unused_tools)}）" if unused_tools else ""
+                unused_hint = pick(self.language, f"(Herramientas aún no usadas, conviene probarlas: {', '.join(unused_tools)})", f"(Tools not used yet, consider trying them: {', '.join(unused_tools)})", f"（这些工具还未使用，推荐用一下他们: {', '.join(unused_tools)}）") if unused_tools else ""
 
                 messages.append({
                     "role": "user",
-                    "content": REACT_INSUFFICIENT_TOOLS_MSG_ALT.format(
+                    "content": react["insufficient_alt"].format(
                         tool_calls_count=tool_calls_count,
                         min_tool_calls=min_tool_calls,
                         unused_hint=unused_hint,
@@ -1545,7 +1696,7 @@ class ReportAgent:
         
         # 达到最大迭代次数，强制生成内容
         logger.warning(t('report.sectionMaxIter', title=section.title))
-        messages.append({"role": "user", "content": REACT_FORCE_FINAL_MSG})
+        messages.append({"role": "user", "content": react["force_final"]})
         
         response = self.llm.chat(
             messages=messages,
@@ -1605,6 +1756,9 @@ class ReportAgent:
         if not report_id:
             report_id = f"report_{uuid.uuid4().hex[:12]}"
         start_time = datetime.now()
+        # Los logs de consola del informe (t(...)) usan el idioma del escenario,
+        # no el valor por defecto 'zh' cuando falta Accept-Language.
+        set_locale(self.language)
         
         report = Report(
             report_id=report_id,
@@ -1840,16 +1994,21 @@ class ReportAgent:
                 # 限制报告长度，避免上下文过长
                 report_content = report.markdown_content[:15000]
                 if len(report.markdown_content) > 15000:
-                    report_content += "\n\n... [报告内容已截断] ..."
+                    report_content += pick(self.language, "\n\n... [contenido del informe truncado] ...", "\n\n... [report content truncated] ...", "\n\n... [报告内容已截断] ...")
         except Exception as e:
             logger.warning(t('report.fetchReportFailed', error=e))
         
+        chat_language = detect_content_language(self.simulation_requirement, message)
+        if chat_language != self.language and not (self.simulation_requirement or "").strip():
+            self.language = chat_language
+            self.tools = self._define_tools()
+        set_locale(chat_language)
         system_prompt = CHAT_SYSTEM_PROMPT_TEMPLATE.format(
             simulation_requirement=self.simulation_requirement,
-            report_content=report_content if report_content else "（暂无报告）",
+            report_content=report_content if report_content else pick(chat_language, "(Todavía no hay informe)", "(No report yet)", "（暂无报告）"),
             tools_description=self._get_tools_description(),
         )
-        system_prompt = f"{system_prompt}\n\n{get_language_instruction()}"
+        system_prompt = apply_language_directive(system_prompt, chat_language)
 
         # 构建消息
         messages = [{"role": "system", "content": system_prompt}]
@@ -1861,7 +2020,7 @@ class ReportAgent:
         # 添加用户消息
         messages.append({
             "role": "user", 
-            "content": message
+            "content": apply_language_directive(message, chat_language)
         })
         
         # ReACT循环（简化版）
@@ -1904,10 +2063,12 @@ class ReportAgent:
             # 将结果添加到消息
             cleaned_response = ReportAgent._strip_fake_tool_results(response)
             messages.append({"role": "assistant", "content": cleaned_response})
-            observation = "\n".join([f"[{r['tool']}结果]\n{r['result']}" for r in tool_results])
+            result_label = pick(chat_language, "resultado", "result", "结果")
+            observation = "\n".join([f"[{r['tool']} {result_label}]\n{r['result']}" for r in tool_results])
+            suffix = pick(chat_language, "\n\nRespondé la pregunta de forma concisa, en español.", "\n\nAnswer the question concisely, in English.", CHAT_OBSERVATION_SUFFIX)
             messages.append({
                 "role": "user",
-                "content": observation + CHAT_OBSERVATION_SUFFIX
+                "content": observation + suffix
             })
         
         # 达到最大迭代，获取最终响应
