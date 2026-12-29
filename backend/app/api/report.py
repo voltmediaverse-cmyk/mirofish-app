@@ -531,7 +531,36 @@ def download_report(report_id: str):
             }), 404
         
         md_path = ReportManager._get_report_markdown_path(report_id)
-        
+        download_format = request.args.get('format', 'md').strip().lower()
+
+        if download_format == 'pdf':
+            import io
+            from werkzeug.utils import secure_filename
+            from ..utils.report_pdf import render_report_pdf
+
+            if os.path.exists(md_path):
+                with open(md_path, 'r', encoding='utf-8') as md_file:
+                    markdown_content = md_file.read()
+            else:
+                markdown_content = report.markdown_content or ''
+
+            pdf_bytes = render_report_pdf(
+                markdown_content,
+                report_id=report_id,
+                date=report.completed_at or report.created_at or None,
+                title=report.outline.title if report.outline and not markdown_content else None,
+            )
+            filename = f"ensayia-{secure_filename(report_id) or 'informe'}.pdf"
+            response = send_file(
+                io.BytesIO(pdf_bytes),
+                mimetype='application/pdf',
+                as_attachment=True,
+                download_name=filename,
+            )
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+            response.headers['Cache-Control'] = 'private, no-store'
+            return response
+
         if not os.path.exists(md_path):
             # 如果MD文件不存在，生成一个临时文件
             import tempfile

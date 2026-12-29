@@ -35,6 +35,7 @@ dependencies = [
     # Declarado explícitamente para fijar la variante CPU (ver [tool.uv.sources])
     "torch>=2.9,<2.10",
     "markitdown[docx,pptx,xlsx]>=0.1.10",
+    "fpdf2>=2.8,<3",
 ]
 
 [project.optional-dependencies]

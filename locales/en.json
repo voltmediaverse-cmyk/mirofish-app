@@ -773,5 +773,12 @@
     "genRelationTypes": "GENERATED RELATION TYPES",
     "systemDashboard": "SYSTEM DASHBOARD",
     "step": "Step"
+  },
+  "reportDownload": {
+    "pdf": "Download PDF",
+    "md": "Download MD",
+    "downloadingPdf": "Downloading PDF…",
+    "downloadingMd": "Downloading MD…",
+    "error": "The report could not be downloaded. Please try again."
   }
 }

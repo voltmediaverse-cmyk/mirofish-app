@@ -26,6 +26,8 @@ camel-ai==0.2.78
 PyMuPDF>=1.24.0
 # Word, Excel y PowerPoint -> Markdown
 markitdown[docx,xlsx,pptx]>=0.1.10
+# Descarga de informes en PDF
+fpdf2>=2.8,<3
 # 编码检测（支持非UTF-8编码的文本文件）
 charset-normalizer>=3.0.0
 chardet>=5.0.0

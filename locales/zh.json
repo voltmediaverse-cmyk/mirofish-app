@@ -773,5 +773,12 @@
     "genRelationTypes": "生成的关系类型",
     "systemDashboard": "系统面板",
     "step": "步骤"
+  },
+  "reportDownload": {
+    "pdf": "下载 PDF",
+    "md": "下载 MD",
+    "downloadingPdf": "正在下载 PDF…",
+    "downloadingMd": "正在下载 MD…",
+    "error": "无法下载报告，请重试。"
   }
 }

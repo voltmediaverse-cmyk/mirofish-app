@@ -4,6 +4,32 @@
     <div class="main-split-layout">
       <!-- LEFT PANEL: Report Style -->
       <div class="left-panel report-style" ref="leftPanel">
+        <!-- Report Downloads -->
+        <div v-if="canDownloadReport" class="report-download-bar">
+          <div class="report-download-actions">
+            <button type="button" class="report-download-btn report-download-btn--primary"
+                    :disabled="!!downloadingFormat" :aria-busy="downloadingFormat === 'pdf'"
+                    @click="downloadReport('pdf')">
+              <svg v-if="downloadingFormat === 'pdf'" class="report-download-spinner" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="42 15" />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>{{ downloadingFormat === 'pdf' ? $t('reportDownload.downloadingPdf') : $t('reportDownload.pdf') }}</span>
+            </button>
+            <button type="button" class="report-download-btn report-download-btn--secondary"
+                    :disabled="!!downloadingFormat" :aria-busy="downloadingFormat === 'md'"
+                    @click="downloadReport('md')">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>{{ downloadingFormat === 'md' ? $t('reportDownload.downloadingMd') : $t('reportDownload.md') }}</span>
+            </button>
+          </div>
+          <p v-if="downloadError" class="report-download-error" role="alert">{{ downloadError }}</p>
+        </div>
+
         <div v-if="reportOutline" class="report-content-wrapper">
           <!-- Report Header -->
           <div class="report-header-block">
@@ -394,9 +420,10 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick, h, reactive } f
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getAgentLog, getConsoleLog } from '../api/report'
+import { API_BASE_URL } from '../api/index'
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const props = defineProps({
   reportId: String,
@@ -2175,6 +2202,64 @@ const stopPolling = () => {
   }
 }
 
+// Downloads
+const downloadingFormat = ref('')
+const downloadError = ref('')
+const canDownloadReport = computed(() => Boolean(
+  props.reportId && (
+    isComplete.value ||
+    Object.values(generatedSections.value || {}).some(content =>
+      typeof content === 'string' ? content.trim().length > 0 : Boolean(content)
+    )
+  )
+))
+
+const downloadReport = async (format) => {
+  const id = props.reportId
+  if (!id || downloadingFormat.value) return
+  downloadingFormat.value = format
+  downloadError.value = ''
+  let objectUrl = ''
+  const link = document.createElement('a')
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/report/${encodeURIComponent(id)}/download?format=${format}`,
+      {
+        credentials: 'include',
+        headers: { 'Accept-Language': locale.value }
+      }
+    )
+    if (response.status === 401 || response.status === 403) {
+      window.dispatchEvent(new CustomEvent('mirofish:auth-required', { detail: { status: response.status } }))
+    }
+    if (!response.ok) throw new Error(`Download failed: ${response.status}`)
+    const type = response.headers.get('Content-Type') || ''
+    if (type.includes('text/html') || type.includes('application/json') ||
+        (format === 'pdf' && !type.includes('application/pdf'))) {
+      throw new Error('Unexpected download response')
+    }
+    const blob = await response.blob()
+    objectUrl = URL.createObjectURL(blob)
+    link.href = objectUrl
+    link.download = `ensayia-${id}.${format}`
+    document.body.appendChild(link)
+    link.click()
+  } catch (err) {
+    if (props.reportId === id) downloadError.value = t('reportDownload.error')
+  } finally {
+    link.remove()
+    if (objectUrl) {
+      const url = objectUrl
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+    downloadingFormat.value = ''
+  }
+}
+
+watch(() => props.reportId, () => {
+  downloadError.value = ''
+})
+
 // Lifecycle
 onMounted(() => {
   if (props.reportId) {
@@ -2208,6 +2293,91 @@ watch(() => props.reportId, (newId) => {
 </script>
 
 <style scoped>
+.report-download-bar {
+  width: 100%;
+  max-width: 800px;
+  min-width: 0;
+  margin: 0 auto 24px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.report-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.report-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 10px 18px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s ease;
+}
+.report-download-btn svg {
+  flex-shrink: 0;
+}
+.report-download-btn--primary {
+  background: #1F2937;
+  border-color: #1F2937;
+  color: #FFFFFF;
+}
+.report-download-btn--primary:hover:not(:disabled) {
+  background: #374151;
+}
+.report-download-btn--secondary {
+  background: #FFFFFF;
+  border-color: #D1D5DB;
+  color: #1F2937;
+}
+.report-download-btn--secondary:hover:not(:disabled) {
+  background: #F3F4F6;
+}
+.report-download-btn:focus-visible {
+  outline: 2px solid #145E69;
+  outline-offset: 2px;
+}
+.report-download-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.report-download-error {
+  margin: 10px 0 0;
+  color: #B91C1C;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.report-download-spinner {
+  animation: report-download-spin 0.8s linear infinite;
+}
+@keyframes report-download-spin {
+  to { transform: rotate(360deg); }
+}
+@media (max-width: 768px) {
+  .report-panel .left-panel.report-style {
+    box-sizing: border-box;
+    padding: 16px 16px 32px;
+  }
+  .report-download-bar {
+    margin-bottom: 18px;
+  }
+  .report-download-btn {
+    flex: 1 1 140px;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+}
 .report-panel {
   height: 100%;
   display: flex;

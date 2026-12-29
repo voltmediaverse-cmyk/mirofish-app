@@ -773,5 +773,12 @@
     "genRelationTypes": "TIPOS DE RELACIÓN GENERADOS",
     "systemDashboard": "PANEL DEL SISTEMA",
     "step": "Paso"
+  },
+  "reportDownload": {
+    "pdf": "Descargar PDF",
+    "md": "Descargar MD",
+    "downloadingPdf": "Descargando PDF…",
+    "downloadingMd": "Descargando MD…",
+    "error": "No se pudo descargar el informe. Intentá nuevamente."
   }
 }
