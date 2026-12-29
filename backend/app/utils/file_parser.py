@@ -61,7 +61,8 @@ def _read_text_with_fallback(file_path: str) -> str:
 class FileParser:
     """文件解析器"""
     
-    SUPPORTED_EXTENSIONS = {'.pdf', '.md', '.markdown', '.txt'}
+    SUPPORTED_EXTENSIONS = {'.pdf', '.md', '.markdown', '.txt', '.docx', '.xlsx', '.pptx'}
+    OFFICE_EXTENSIONS = {'.docx', '.xlsx', '.pptx'}
     
     @classmethod
     def is_supported(cls, file_path: str) -> bool:
@@ -104,6 +105,8 @@ class FileParser:
             return cls._extract_from_md(file_path)
         elif suffix == '.txt':
             return cls._extract_from_txt(file_path)
+        elif suffix in cls.OFFICE_EXTENSIONS:
+            return cls._extract_from_office(file_path)
         
         raise ValueError(f"无法处理的文件格式: {suffix}")
     
@@ -134,6 +137,24 @@ class FileParser:
         """从TXT提取文本，支持自动编码检测"""
         return _read_text_with_fallback(file_path)
     
+    @staticmethod
+    def _extract_from_office(file_path: str) -> str:
+        """Convierte Word, Excel o PowerPoint a Markdown limpio con MarkItDown."""
+        try:
+            from markitdown import MarkItDown
+        except ImportError:
+            raise ImportError("Necesita instalar MarkItDown: pip install 'markitdown[docx,xlsx,pptx]'")
+
+        converter = MarkItDown(enable_plugins=False)
+        result = converter.convert(file_path)
+        text = getattr(result, 'text_content', None) or getattr(result, 'markdown', '') or ''
+        # Normalizar saltos de línea excesivos que deja la conversión
+        lines = [line.rstrip() for line in text.replace('\r\n', '\n').split('\n')]
+        cleaned = '\n'.join(lines)
+        while '\n\n\n' in cleaned:
+            cleaned = cleaned.replace('\n\n\n', '\n\n')
+        return cleaned.strip()
+
     @classmethod
     def extract_from_multiple(cls, file_paths: List[str]) -> str:
         """

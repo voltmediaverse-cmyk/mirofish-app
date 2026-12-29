@@ -1265,4 +1265,77 @@ onUnmounted(() => {
   animation: spin 0.8s linear infinite;
   margin-right: 6px;
 }
+
+/* ===== Móvil: línea de tiempo a la izquierda y tarjetas de estadísticas sin desborde ===== */
+@media (max-width: 768px) {
+  .control-bar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .status-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .platform-status {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .platform-stats {
+    flex-wrap: wrap;
+  }
+
+  .action-controls {
+    width: 100%;
+  }
+
+  .action-controls .action-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .timeline-feed {
+    padding: 16px 8px 16px 4px;
+    max-width: none;
+    margin: 0;
+  }
+
+  .timeline-axis {
+    left: 11px;
+    transform: none;
+  }
+
+  .timeline-item,
+  .timeline-item.twitter,
+  .timeline-item.reddit {
+    justify-content: flex-start;
+    padding-left: 0;
+    padding-right: 0;
+    margin-bottom: 20px;
+  }
+
+  .timeline-marker {
+    left: 11px;
+    transform: translateX(-50%);
+  }
+
+  .timeline-card,
+  .timeline-item.twitter .timeline-card,
+  .timeline-item.reddit .timeline-card {
+    width: calc(100% - 28px);
+    margin-left: 28px;
+    margin-right: 0;
+    box-sizing: border-box;
+    padding: 12px 14px;
+  }
+}
 </style>

@@ -23,7 +23,18 @@
     "minutes": "minutes",
     "rounds": "rounds",
     "items": "items",
-    "files": "files"
+    "files": "files",
+    "statusRunning": "Running",
+    "statusPreparing": "Preparing",
+    "statusReady": "Ready",
+    "statusCompleted": "Completed",
+    "statusProcessing": "Processing",
+    "statusGenerating": "Generating",
+    "statusWaiting": "Waiting",
+    "statusInitializing": "Initializing",
+    "statusBuildingGraph": "Building Graph",
+    "statusGeneratingOntology": "Generating Ontology",
+    "statusError": "Error"
   },
   "meta": {
     "title": "MiroFish - Predict Everything",
@@ -61,7 +72,7 @@
     "step05Title": "Interaction",
     "step05Desc": "Chat with any simulated individual & converse with ReportAgent",
     "realitySeed": "01 / Reality Seed",
-    "supportedFormats": "Formats: PDF, MD, TXT",
+    "supportedFormats": "Formats: PDF, MD, TXT, Word, Excel, PowerPoint",
     "dragToUpload": "Drag files to upload",
     "orBrowse": "or click to browse files",
     "inputParams": "Input Parameters",
@@ -72,7 +83,7 @@
     "initializing": "Initializing...",
     "introDesc": "Upload a document, describe a scenario and MiroFish simulates how thousands of people would react on social media.",
     "quickExamples": "Quick examples:",
-    "startHint": "Upload at least one file and write your question to start.",
+    "startHint": "Upload a file or paste text, and write your question to start.",
     "examples": {
       "launch": {
         "label": "Product launch",
@@ -86,7 +97,22 @@
         "label": "Reaction to news/campaign",
         "prompt": "Given the news or campaign in the document, how will public opinion evolve over the next days and which groups will drive the conversation?"
       }
-    }
+    },
+    "tabUploadFile": "Upload file",
+    "tabPasteText": "Paste text",
+    "pasteTitlePlaceholder": "Title (optional)",
+    "pasteTextPlaceholder": "Paste here the text or summary of your scenario, document, proposal or post.",
+    "pasteCharCount": "{count} characters",
+    "pastedFileName": "pasted-text",
+    "convertingPdf": "Converting PDF to Markdown...",
+    "pdfConverted": "Converted to Markdown ({from} → {to})",
+    "pdfNoText": "PDF has no extractable text (looks scanned): uploading the original PDF",
+    "pdfKeptOriginal": "Could not convert to Markdown: uploading the original PDF",
+    "addMoreFiles": "Click to add more files",
+    "fastModeLabel": "Fast mode (summarize long documents)",
+    "fastModeHint": "If the document is long, AI summarizes it before building the audience: less waiting and lower cost.",
+    "reuseAudienceLink": "Or reuse an audience you already created",
+    "reuseAudienceHint": "Pick an existing audience and ask a new question without rebuilding the graph."
   },
   "main": {
     "layoutGraph": "Graph",
@@ -339,7 +365,14 @@
     "notStarted": "Not started",
     "roundsProgress": "{current}/{total} rounds",
     "untitledSimulation": "Untitled simulation",
-    "unknownFile": "Unknown file"
+    "unknownFile": "Unknown file",
+    "reuseAudience": "Reuse audience",
+    "reuseTitle": "Reuse this audience",
+    "reuseDesc": "A new simulation is created with the same audience, without uploading documents or rebuilding the graph. Previous simulations are kept.",
+    "reusePlaceholder": "Write the new question or scenario for this audience",
+    "reuseLaunch": "Launch new simulation",
+    "reuseCreating": "Creating simulation...",
+    "reuseError": "Could not create the simulation: {error}"
   },
   "api": {
     "projectNotFound": "Project not found: {id}",

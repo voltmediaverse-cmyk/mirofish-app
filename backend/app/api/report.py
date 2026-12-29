@@ -145,7 +145,7 @@ def generate_report():
                 ),
             }), 409
         
-        simulation_requirement = project.simulation_requirement
+        simulation_requirement = (getattr(state, 'simulation_requirement', None) or "").strip() or project.simulation_requirement
         if not simulation_requirement:
             return jsonify({
                 "success": False,
@@ -658,7 +658,7 @@ def chat_with_report_agent():
                 "error": t('api.missingGraphId')
             }), 400
         
-        simulation_requirement = project.simulation_requirement or ""
+        simulation_requirement = (getattr(state, 'simulation_requirement', None) or "").strip() or project.simulation_requirement or ""
         
         # 创建Agent并进行对话
         agent = ReportAgent(

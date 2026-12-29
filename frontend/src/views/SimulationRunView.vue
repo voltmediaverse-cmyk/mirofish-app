@@ -126,9 +126,9 @@ const statusClass = computed(() => {
 })
 
 const statusText = computed(() => {
-  if (currentStatus.value === 'error') return 'Error'
-  if (currentStatus.value === 'completed') return 'Completed'
-  return 'Running'
+  if (currentStatus.value === 'error') return t('common.statusError')
+  if (currentStatus.value === 'completed') return t('common.statusCompleted')
+  return t('common.statusRunning')
 })
 
 const isSimulating = computed(() => currentStatus.value === 'processing')

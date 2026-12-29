@@ -28,7 +28,30 @@
               <span class="console-meta">{{ $t('home.supportedFormats') }}</span>
             </div>
 
+            <!-- Pestañas: subir archivo / pegar texto -->
+            <div class="source-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                class="source-tab"
+                :class="{ active: sourceMode === 'file' }"
+                :aria-selected="sourceMode === 'file'"
+                :disabled="loading"
+                @click="sourceMode = 'file'"
+              >{{ $t('home.tabUploadFile') }}</button>
+              <button
+                type="button"
+                role="tab"
+                class="source-tab"
+                :class="{ active: sourceMode === 'paste' }"
+                :aria-selected="sourceMode === 'paste'"
+                :disabled="loading"
+                @click="sourceMode = 'paste'"
+              >{{ $t('home.tabPasteText') }}</button>
+            </div>
+
             <div
+              v-if="sourceMode === 'file'"
               class="upload-zone"
               :class="{ 'drag-over': isDragOver, 'has-files': files.length > 0 }"
               @dragover.prevent="handleDragOver"
@@ -40,13 +63,13 @@
                 ref="fileInput"
                 type="file"
                 multiple
-                accept=".pdf,.md,.txt"
+                accept=".pdf,.md,.txt,.docx,.xlsx,.pptx"
                 @change="handleFileSelect"
                 style="display: none"
                 :disabled="loading"
               />
 
-              <div v-if="files.length === 0" class="upload-placeholder">
+              <div v-if="files.length === 0 && !converting" class="upload-placeholder">
                 <div class="upload-icon">↑</div>
                 <div class="upload-title">{{ $t('home.dragToUpload') }}</div>
                 <div class="upload-hint">{{ $t('home.orBrowse') }}</div>
@@ -55,10 +78,41 @@
               <div v-else class="file-list">
                 <div v-for="(file, index) in files" :key="index" class="file-item">
                   <span class="file-icon">📄</span>
-                  <span class="file-name">{{ file.name }}</span>
-                  <button @click.stop="removeFile(index)" class="remove-btn">×</button>
+                  <span class="file-details">
+                    <span class="file-name">{{ file.name }}</span>
+                    <span
+                      v-if="fileNotes[index]"
+                      class="file-note"
+                      :class="{ muted: fileNotes[index].muted }"
+                    >{{ fileNotes[index].text }}</span>
+                  </span>
+                  <button @click.stop="removeFile(index)" class="remove-btn" :aria-label="$t('common.cancel')">×</button>
                 </div>
+                <div v-if="converting" class="file-item converting-item">
+                  <span class="file-icon">⏳</span>
+                  <span class="file-name">{{ $t('home.convertingPdf') }}</span>
+                </div>
+                <div class="add-more-hint">{{ $t('home.addMoreFiles') }}</div>
               </div>
+            </div>
+
+            <div v-else class="paste-zone">
+              <input
+                v-model="pasteTitle"
+                type="text"
+                class="paste-title"
+                :placeholder="$t('home.pasteTitlePlaceholder')"
+                :disabled="loading"
+                maxlength="120"
+              />
+              <textarea
+                v-model="pasteText"
+                class="paste-text"
+                :placeholder="$t('home.pasteTextPlaceholder')"
+                rows="7"
+                :disabled="loading"
+              ></textarea>
+              <div class="paste-meta">{{ $t('home.pasteCharCount', { count: pasteText.trim().length }) }}</div>
             </div>
           </div>
 
@@ -93,6 +147,17 @@
             </div>
           </div>
 
+          <!-- Modo rápido -->
+          <div class="console-section options-section">
+            <label class="fast-mode-toggle" :class="{ disabled: loading }">
+              <input type="checkbox" v-model="fastMode" :disabled="loading" />
+              <span class="fast-mode-text">
+                <span class="fast-mode-label">{{ $t('home.fastModeLabel') }}</span>
+                <span class="fast-mode-hint">{{ $t('home.fastModeHint') }}</span>
+              </span>
+            </label>
+          </div>
+
           <!-- 启动按钮 -->
           <div class="console-section btn-section">
             <button
@@ -109,8 +174,56 @@
         </div>
       </section>
 
+      <!-- Reutilizar una audiencia ya creada -->
+      <div v-if="reusableAudiences.length > 0" class="reuse-entry">
+        <button type="button" class="reuse-entry-btn" @click="showReusePicker = !showReusePicker">
+          {{ $t('home.reuseAudienceLink') }}
+          <span class="reuse-entry-arrow">{{ showReusePicker ? '▴' : '▾' }}</span>
+        </button>
+        <div v-if="showReusePicker" class="reuse-picker">
+          <p class="reuse-picker-hint">{{ $t('home.reuseAudienceHint') }}</p>
+          <button
+            v-for="aud in reusableAudiences"
+            :key="aud.project_id"
+            type="button"
+            class="reuse-picker-item"
+            @click="openReuse(aud)"
+          >
+            <span class="reuse-picker-title">{{ audienceTitle(aud) }}</span>
+            <span class="reuse-picker-meta">{{ formatAudienceDate(aud.created_at) }}</span>
+          </button>
+        </div>
+      </div>
+
       <!-- 历史项目数据库 -->
-      <HistoryDatabase />
+      <HistoryDatabase @reuse="openReuse" />
+
+      <Teleport to="body">
+        <div v-if="reuseTarget" class="reuse-overlay" @click.self="closeReuse">
+          <div class="reuse-modal" role="dialog" aria-modal="true">
+            <div class="reuse-modal-header">
+              <h3 class="reuse-modal-title">{{ $t('history.reuseTitle') }}</h3>
+              <button type="button" class="reuse-modal-close" @click="closeReuse">×</button>
+            </div>
+            <p class="reuse-modal-audience">{{ audienceTitle(reuseTarget) }}</p>
+            <p class="reuse-modal-desc">{{ $t('history.reuseDesc') }}</p>
+            <textarea
+              v-model="reuseQuestion"
+              class="reuse-modal-input"
+              rows="4"
+              :placeholder="$t('history.reusePlaceholder')"
+              :disabled="reuseLoading"
+            ></textarea>
+            <p v-if="reuseError" class="reuse-modal-error">{{ reuseError }}</p>
+            <div class="reuse-modal-actions">
+              <button type="button" class="reuse-btn secondary" :disabled="reuseLoading" @click="closeReuse">{{ $t('common.cancel') }}</button>
+              <button type="button" class="reuse-btn primary" :disabled="reuseLoading || !reuseQuestion.trim()" @click="launchReuse">
+                {{ reuseLoading ? $t('history.reuseCreating') : $t('history.reuseLaunch') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Teleport>
 
       <!-- Cómo funciona -->
       <section class="about-section">
@@ -143,11 +256,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import HistoryDatabase from '../components/HistoryDatabase.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 import { useI18n } from 'vue-i18n'
+import { isPdfFile, convertPdfToMarkdown, formatBytes } from '../utils/pdfToMarkdown'
+import { getSimulationHistory, createSimulation } from '../api/simulation'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -166,6 +281,19 @@ const formData = ref({
 
 // 文件列表
 const files = ref([])
+// Avisos por archivo (conversión a Markdown, fallback), alineados por índice
+const fileNotes = ref([])
+const converting = ref(false)
+
+// Pestañas de origen: 'file' | 'paste'
+const sourceMode = ref('file')
+const pasteTitle = ref('')
+const pasteText = ref('')
+
+// Modo rápido
+const fastMode = ref(false)
+
+const ALLOWED_EXTENSIONS = ['pdf', 'md', 'markdown', 'txt', 'docx', 'xlsx', 'pptx']
 
 // 状态
 const loading = ref(false)
@@ -176,8 +304,13 @@ const isDragOver = ref(false)
 const fileInput = ref(null)
 
 // 计算属性:是否可以提交
+const hasSource = computed(() => {
+  if (sourceMode.value === 'paste') return pasteText.value.trim() !== ''
+  return files.value.length > 0 && !converting.value
+})
+
 const canSubmit = computed(() => {
-  return formData.value.simulationRequirement.trim() !== '' && files.value.length > 0
+  return formData.value.simulationRequirement.trim() !== '' && hasSource.value
 })
 
 // 触发文件选择
@@ -212,19 +345,139 @@ const handleDrop = (e) => {
   addFiles(droppedFiles)
 }
 
-// 添加文件
-const addFiles = (newFiles) => {
+// 添加文件 (los PDF se convierten a Markdown liviano en el navegador)
+const addFiles = async (newFiles) => {
   const validFiles = newFiles.filter(file => {
     const ext = file.name.split('.').pop().toLowerCase()
-    return ['pdf', 'md', 'txt'].includes(ext)
+    return ALLOWED_EXTENSIONS.includes(ext)
   })
-  files.value.push(...validFiles)
+  for (const file of validFiles) {
+    if (isPdfFile(file)) {
+      converting.value = true
+      try {
+        const result = await convertPdfToMarkdown(file)
+        if (result.converted) {
+          files.value.push(result.file)
+          fileNotes.value.push({
+            text: t('home.pdfConverted', {
+              from: formatBytes(result.originalSize),
+              to: formatBytes(result.newSize)
+            }),
+            muted: false
+          })
+        } else {
+          files.value.push(file)
+          fileNotes.value.push({
+            text: result.reason === 'no_text' ? t('home.pdfNoText') : t('home.pdfKeptOriginal'),
+            muted: true
+          })
+        }
+      } finally {
+        converting.value = false
+      }
+    } else {
+      files.value.push(file)
+      fileNotes.value.push(null)
+    }
+  }
+  if (fileInput.value) fileInput.value.value = ''
 }
 
 // 移除文件
 const removeFile = (index) => {
   files.value.splice(index, 1)
+  fileNotes.value.splice(index, 1)
 }
+
+// Genera un File .md en memoria a partir del texto pegado
+const buildPastedFile = () => {
+  const title = pasteTitle.value.trim()
+  const body = pasteText.value.trim()
+  const markdown = title ? '# ' + title + '\n\n' + body + '\n' : body + '\n'
+  const safeName = (title || t('home.pastedFileName'))
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80) || 'texto'
+  return new File([markdown], safeName + '.md', { type: 'text/markdown', lastModified: Date.now() })
+}
+
+// ===== Reutilizar audiencia =====
+const historyItems = ref([])
+const showReusePicker = ref(false)
+const reuseTarget = ref(null)
+const reuseQuestion = ref('')
+const reuseLoading = ref(false)
+const reuseError = ref('')
+
+const reusableAudiences = computed(() => {
+  const seen = new Set()
+  const list = []
+  for (const item of historyItems.value) {
+    if (!item.graph_ready || !item.project_id || !item.graph_id) continue
+    if (seen.has(item.project_id)) continue
+    seen.add(item.project_id)
+    list.push(item)
+  }
+  return list
+})
+
+const audienceTitle = (aud) => {
+  if (!aud) return ''
+  const req = (aud.simulation_requirement || '').trim()
+  if (req) return req.length > 70 ? req.slice(0, 70) + '...' : req
+  return aud.project_name || t('history.untitledSimulation')
+}
+
+const formatAudienceDate = (dateStr) => {
+  if (!dateStr) return ''
+  try { return new Date(dateStr).toLocaleDateString() } catch { return '' }
+}
+
+const loadReusableAudiences = async () => {
+  try {
+    const res = await getSimulationHistory(50)
+    historyItems.value = res?.success ? (res.data || []) : []
+  } catch {
+    historyItems.value = []
+  }
+}
+
+const openReuse = (aud) => {
+  reuseTarget.value = aud
+  reuseQuestion.value = ''
+  reuseError.value = ''
+}
+
+const closeReuse = () => {
+  if (reuseLoading.value) return
+  reuseTarget.value = null
+}
+
+const launchReuse = async () => {
+  const question = reuseQuestion.value.trim()
+  if (!reuseTarget.value || !question || reuseLoading.value) return
+  reuseLoading.value = true
+  reuseError.value = ''
+  try {
+    const res = await createSimulation({
+      project_id: reuseTarget.value.project_id,
+      graph_id: reuseTarget.value.graph_id,
+      simulation_requirement: question
+    })
+    if (res?.success && res.data?.simulation_id) {
+      router.push({ name: 'Simulation', params: { simulationId: res.data.simulation_id } })
+    } else {
+      reuseError.value = t('history.reuseError', { error: res?.error || t('common.unknownError') })
+    }
+  } catch (err) {
+    reuseError.value = t('history.reuseError', { error: err?.response?.data?.error || err.message || t('common.unknownError') })
+  } finally {
+    reuseLoading.value = false
+  }
+}
+
+onMounted(loadReusableAudiences)
 
 // 滚动到底部
 const scrollToBottom = () => {
@@ -238,9 +491,11 @@ const scrollToBottom = () => {
 const startSimulation = () => {
   if (!canSubmit.value || loading.value) return
   
+  const uploadFiles = sourceMode.value === 'paste' ? [buildPastedFile()] : files.value
+
   // 存储待上传的数据
   import('../store/pendingUpload.js').then(({ setPendingUpload }) => {
-    setPendingUpload(files.value, formData.value.simulationRequirement)
+    setPendingUpload(uploadFiles, formData.value.simulationRequirement, fastMode.value)
     
     // 立即跳转到Process页面（使用特殊标识表示新建项目）
     router.push({
@@ -910,6 +1165,331 @@ const startSimulation = () => {
   margin-bottom: 30px;
 }
 
+/* ===== Pestañas subir archivo / pegar texto ===== */
+.source-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #F2F2F2;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.source-tab {
+  flex: 1;
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  color: #555;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.source-tab.active {
+  background: #FFF;
+  color: #000;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.upload-zone.has-files {
+  height: auto;
+  min-height: 120px;
+  max-height: 320px;
+}
+
+.file-details {
+  flex: 1;
+  min-width: 0;
+  margin: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-details .file-name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-note {
+  font-size: 0.72rem;
+  color: #1A7F5A;
+  font-family: var(--font-sans);
+}
+
+.file-note.muted {
+  color: #888;
+}
+
+.converting-item {
+  color: #666;
+}
+
+.add-more-hint {
+  font-size: 0.72rem;
+  color: #999;
+  text-align: center;
+  padding: 4px 0;
+}
+
+.paste-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paste-title,
+.paste-text {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #DDD;
+  background: #FAFAFA;
+  padding: 12px;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  color: #111;
+  outline: none;
+}
+
+.paste-title:focus,
+.paste-text:focus {
+  border-color: #000;
+  background: #FFF;
+}
+
+.paste-text {
+  resize: vertical;
+  min-height: 150px;
+  line-height: 1.5;
+}
+
+.paste-meta {
+  font-size: 0.72rem;
+  color: #999;
+  text-align: right;
+}
+
+/* ===== Modo rápido ===== */
+.options-section {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
+.fast-mode-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  padding: 6px 0;
+  min-height: 44px;
+}
+
+.fast-mode-toggle input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: #000;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.fast-mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fast-mode-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fast-mode-hint {
+  font-size: 0.75rem;
+  color: #888;
+}
+
+/* ===== Reutilizar audiencia ===== */
+.reuse-entry {
+  margin-top: 18px;
+}
+
+.reuse-entry-btn {
+  background: none;
+  border: none;
+  padding: 8px 0;
+  min-height: 44px;
+  color: #555;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.reuse-entry-btn:hover {
+  color: var(--orange);
+}
+
+.reuse-picker {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  background: #FAFAFA;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reuse-picker-hint {
+  margin: 0 0 4px 0;
+  font-size: 0.8rem;
+  color: #777;
+}
+
+.reuse-picker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: #FFF;
+  border: 1px solid #E5E5E5;
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.reuse-picker-item:hover {
+  border-color: #000;
+}
+
+.reuse-picker-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reuse-picker-meta {
+  font-size: 0.75rem;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.reuse-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 3000;
+}
+
+.reuse-modal {
+  background: #FFF;
+  width: 100%;
+  max-width: 520px;
+  padding: 20px;
+  box-sizing: border-box;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.reuse-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.reuse-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.reuse-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.reuse-modal-audience {
+  margin: 8px 0 4px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.reuse-modal-desc {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.reuse-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #DDD;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  resize: vertical;
+  min-height: 110px;
+}
+
+.reuse-modal-error {
+  color: #C0392B;
+  font-size: 0.85rem;
+  margin: 8px 0 0;
+}
+
+.reuse-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.reuse-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #000;
+}
+
+.reuse-btn.secondary {
+  background: #FFF;
+  color: #000;
+}
+
+.reuse-btn.primary {
+  background: #000;
+  color: #FFF;
+}
+
+.reuse-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 @media (max-width: 768px) {
   .navbar {
     padding: 0 16px;
@@ -953,6 +1533,28 @@ const startSimulation = () => {
   .remove-btn {
     min-width: 44px;
     min-height: 44px;
+  }
+  .source-tab {
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+  .paste-title,
+  .paste-text {
+    font-size: 16px;
+  }
+  .upload-zone.has-files {
+    height: auto;
+  }
+  .reuse-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .reuse-modal {
+    max-width: none;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .reuse-modal-actions .reuse-btn {
+    flex: 1;
   }
   .start-engine-btn {
     min-height: 56px;

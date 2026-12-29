@@ -17,6 +17,7 @@ from ..services.ontology_generator import OntologyGenerator
 from ..services.graph_builder import BatchSubmission, GraphBuilderService
 from ..services.text_processor import TextProcessor
 from ..utils.file_parser import FileParser
+from ..utils.fast_mode import maybe_condense, parse_bool
 from ..utils.logger import get_logger
 from ..utils.locale import t, get_locale, set_locale
 from ..utils.zep_lifecycle import get_graph_readers, graph_lifecycle_lock
@@ -298,6 +299,7 @@ def generate_ontology():
         simulation_requirement = request.form.get('simulation_requirement', '')
         project_name = request.form.get('project_name', 'Unnamed Project')
         additional_context = request.form.get('additional_context', '')
+        fast_mode = parse_bool(request.form.get('fast_mode', 'false'))
         
         logger.debug(f"项目名称: {project_name}")
         logger.debug(f"模拟需求: {simulation_requirement[:100]}...")
@@ -350,6 +352,20 @@ def generate_ontology():
                 "success": False,
                 "error": t('api.noDocProcessed')
             }), 400
+
+        # Modo rápido: condensar documentos largos antes de la ontología y del grafo
+        original_text_length = len(all_text)
+        condensed = False
+        if fast_mode:
+            condensed_text, condensed = maybe_condense(all_text, True, simulation_requirement)
+            if condensed:
+                all_text = condensed_text
+                document_texts = [condensed_text]
+                logger.info(
+                    "Modo rápido: texto condensado de %d a %d caracteres",
+                    original_text_length,
+                    len(all_text),
+                )
         
         # 保存提取的文本
         project.total_text_length = len(all_text)
@@ -387,7 +403,10 @@ def generate_ontology():
                 "ontology": project.ontology,
                 "analysis_summary": project.analysis_summary,
                 "files": project.files,
-                "total_text_length": project.total_text_length
+                "total_text_length": project.total_text_length,
+                "fast_mode": fast_mode,
+                "fast_mode_applied": condensed,
+                "original_text_length": original_text_length
             }
         })
         

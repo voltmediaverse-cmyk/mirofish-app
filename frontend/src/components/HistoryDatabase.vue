@@ -83,6 +83,14 @@
         <!-- 卡片描述（模拟需求完整展示） -->
         <p class="card-desc">{{ truncateText(project.simulation_requirement, 55) }}</p>
 
+        <!-- Reutilizar audiencia -->
+        <button
+          v-if="canReuse(project)"
+          type="button"
+          class="reuse-audience-btn"
+          @click.stop="requestReuse(project)"
+        >↻ {{ $t('history.reuseAudience') }}</button>
+
         <!-- 卡片底部 -->
         <div class="card-footer">
           <div class="card-datetime">
@@ -150,6 +158,13 @@
               <span class="divider-line"></span>
             </div>
 
+            <button
+              v-if="canReuse(selectedProject)"
+              type="button"
+              class="reuse-audience-btn modal-reuse-btn"
+              @click.stop="requestReuse(selectedProject)"
+            >↻ {{ $t('history.reuseAudience') }}</button>
+
             <!-- 导航按钮 -->
             <div class="modal-actions">
               <button 
@@ -197,6 +212,15 @@ import { useI18n } from 'vue-i18n'
 import { getSimulationHistory } from '../api/simulation'
 
 const router = useRouter()
+const emit = defineEmits(['reuse'])
+
+const canReuse = (sim) => !!(sim && sim.project_id && sim.graph_id && sim.graph_ready)
+
+const requestReuse = (sim) => {
+  if (!canReuse(sim)) return
+  selectedProject.value = null
+  emit('reuse', sim)
+}
 const route = useRoute()
 const { t } = useI18n()
 
@@ -1344,5 +1368,41 @@ onUnmounted(() => {
   letter-spacing: 0.3px;
   text-align: center;
   line-height: 1.5;
+}
+
+.reuse-audience-btn {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin: 8px 0 4px;
+  padding: 6px 10px;
+  border: 1px solid #000;
+  background: #FFF;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  position: relative;
+  z-index: 3;
+}
+
+.reuse-audience-btn:hover {
+  background: #000;
+  color: #FFF;
+}
+
+.modal-reuse-btn {
+  width: calc(100% - 48px);
+  margin: 12px 24px 0;
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .reuse-audience-btn {
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
 }
 </style>

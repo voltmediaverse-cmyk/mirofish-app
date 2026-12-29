@@ -23,7 +23,18 @@
     "minutes": "minutos",
     "rounds": "rondas",
     "items": "elementos",
-    "files": "archivos"
+    "files": "archivos",
+    "statusRunning": "En curso",
+    "statusPreparing": "Preparando",
+    "statusReady": "Listo",
+    "statusCompleted": "Completado",
+    "statusProcessing": "Procesando",
+    "statusGenerating": "Generando",
+    "statusWaiting": "En espera",
+    "statusInitializing": "Iniciando",
+    "statusBuildingGraph": "Construyendo grafo",
+    "statusGeneratingOntology": "Generando ontología",
+    "statusError": "Error"
   },
   "meta": {
     "title": "MiroFish - Predecí lo que viene",
@@ -61,7 +72,7 @@
     "step05Title": "Interacción",
     "step05Desc": "Conversá con cualquier persona simulada o con el ReportAgent",
     "realitySeed": "Paso 1 · Subí tu documento semilla",
-    "supportedFormats": "Formatos: PDF, MD, TXT",
+    "supportedFormats": "Formatos: PDF, MD, TXT, Word, Excel, PowerPoint",
     "dragToUpload": "Arrastrá archivos acá",
     "orBrowse": "o tocá para elegir archivos",
     "inputParams": "Datos de la simulación",
@@ -72,7 +83,7 @@
     "initializing": "Iniciando...",
     "introDesc": "Subí un documento, describí un escenario y MiroFish simula cómo reaccionarían miles de personas en redes sociales.",
     "quickExamples": "Ejemplos rápidos:",
-    "startHint": "Subí al menos un archivo y escribí tu pregunta para empezar.",
+    "startHint": "Subí un archivo o pegá un texto, y escribí tu pregunta para empezar.",
     "examples": {
       "launch": {
         "label": "Lanzamiento de producto",
@@ -86,7 +97,22 @@
         "label": "Reacción a noticia/campaña",
         "prompt": "A partir de la noticia o campaña del documento, ¿cómo va a evolucionar la opinión pública en los próximos días y qué grupos van a liderar la conversación?"
       }
-    }
+    },
+    "tabUploadFile": "Subir archivo",
+    "tabPasteText": "Pegar texto",
+    "pasteTitlePlaceholder": "Título (opcional)",
+    "pasteTextPlaceholder": "Pegá acá el texto o resumen de tu escenario, documento, propuesta o publicación.",
+    "pasteCharCount": "{count} caracteres",
+    "pastedFileName": "texto-pegado",
+    "convertingPdf": "Convirtiendo PDF a Markdown...",
+    "pdfConverted": "Convertido a Markdown ({from} → {to})",
+    "pdfNoText": "PDF sin texto extraíble (parece escaneado): se sube el PDF original",
+    "pdfKeptOriginal": "No se pudo convertir a Markdown: se sube el PDF original",
+    "addMoreFiles": "Tocá para agregar más archivos",
+    "fastModeLabel": "Modo rápido (resumir documentos largos)",
+    "fastModeHint": "Si el documento es largo, la IA lo resume antes de armar la audiencia: menos espera y menos costo.",
+    "reuseAudienceLink": "O reutilizá una audiencia ya creada",
+    "reuseAudienceHint": "Elegí una audiencia existente y hacé una nueva pregunta sin volver a construir el grafo."
   },
   "main": {
     "layoutGraph": "Grafo",
@@ -339,7 +365,14 @@
     "notStarted": "Sin iniciar",
     "roundsProgress": "{current}/{total} rondas",
     "untitledSimulation": "Simulación sin título",
-    "unknownFile": "Archivo desconocido"
+    "unknownFile": "Archivo desconocido",
+    "reuseAudience": "Reutilizar audiencia",
+    "reuseTitle": "Reutilizar esta audiencia",
+    "reuseDesc": "Se crea una simulación nueva con la misma audiencia, sin volver a cargar documentos ni construir el grafo. Las simulaciones anteriores se conservan.",
+    "reusePlaceholder": "Escribí la nueva pregunta o escenario para esta audiencia",
+    "reuseLaunch": "Lanzar nueva simulación",
+    "reuseCreating": "Creando simulación...",
+    "reuseError": "No se pudo crear la simulación: {error}"
   },
   "api": {
     "projectNotFound": "Proyecto no encontrado: {id}",

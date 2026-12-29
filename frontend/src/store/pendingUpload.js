@@ -7,20 +7,23 @@ import { reactive } from 'vue'
 const state = reactive({
   files: [],
   simulationRequirement: '',
-  isPending: false
+  isPending: false,
+  fastMode: false
 })
 
-export function setPendingUpload(files, requirement) {
+export function setPendingUpload(files, requirement, fastMode = false) {
   state.files = files
   state.simulationRequirement = requirement
   state.isPending = true
+  state.fastMode = !!fastMode
 }
 
 export function getPendingUpload() {
   return {
     files: state.files,
     simulationRequirement: state.simulationRequirement,
-    isPending: state.isPending
+    isPending: state.isPending,
+    fastMode: state.fastMode
   }
 }
 
@@ -28,6 +31,7 @@ export function clearPendingUpload() {
   state.files = []
   state.simulationRequirement = ''
   state.isPending = false
+  state.fastMode = false
 }
 
 export default state

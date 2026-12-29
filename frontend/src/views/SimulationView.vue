@@ -120,9 +120,9 @@ const statusClass = computed(() => {
 })
 
 const statusText = computed(() => {
-  if (currentStatus.value === 'error') return 'Error'
-  if (currentStatus.value === 'completed') return 'Ready'
-  return 'Preparing'
+  if (currentStatus.value === 'error') return t('common.statusError')
+  if (currentStatus.value === 'completed') return t('common.statusReady')
+  return t('common.statusPreparing')
 })
 
 // --- Helpers ---

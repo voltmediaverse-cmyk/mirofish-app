@@ -23,7 +23,18 @@
     "minutes": "分钟",
     "rounds": "轮",
     "items": "个",
-    "files": "个文件"
+    "files": "个文件",
+    "statusRunning": "运行中",
+    "statusPreparing": "准备中",
+    "statusReady": "就绪",
+    "statusCompleted": "已完成",
+    "statusProcessing": "处理中",
+    "statusGenerating": "生成中",
+    "statusWaiting": "等待中",
+    "statusInitializing": "初始化中",
+    "statusBuildingGraph": "图谱构建中",
+    "statusGeneratingOntology": "本体生成中",
+    "statusError": "错误"
   },
   "meta": {
     "title": "MiroFish - 预测万物",
@@ -61,7 +72,7 @@
     "step05Title": "深度互动",
     "step05Desc": "与模拟世界中的任意一位进行对话 & 与ReportAgent进行对话",
     "realitySeed": "01 / 现实种子",
-    "supportedFormats": "支持格式: PDF, MD, TXT",
+    "supportedFormats": "支持格式: PDF, MD, TXT, Word, Excel, PowerPoint",
     "dragToUpload": "拖拽文件上传",
     "orBrowse": "或点击浏览文件系统",
     "inputParams": "输入参数",
@@ -72,7 +83,7 @@
     "initializing": "初始化中...",
     "introDesc": "上传一份文档，描述一个场景，MiroFish 将模拟成千上万的人在社交媒体上的反应。",
     "quickExamples": "快速示例：",
-    "startHint": "请至少上传一个文件并填写问题后开始。",
+    "startHint": "请上传文件或粘贴文本，并填写问题后开始。",
     "examples": {
       "launch": {
         "label": "产品发布",
@@ -86,7 +97,22 @@
         "label": "新闻/活动反应",
         "prompt": "根据文档中的新闻或活动，未来几天舆论会如何演变？哪些群体会主导讨论？"
       }
-    }
+    },
+    "tabUploadFile": "上传文件",
+    "tabPasteText": "粘贴文本",
+    "pasteTitlePlaceholder": "标题（可选）",
+    "pasteTextPlaceholder": "在此粘贴场景、文档、方案或帖子的文本或摘要。",
+    "pasteCharCount": "{count} 个字符",
+    "pastedFileName": "粘贴文本",
+    "convertingPdf": "正在将 PDF 转换为 Markdown...",
+    "pdfConverted": "已转换为 Markdown（{from} → {to}）",
+    "pdfNoText": "PDF 没有可提取的文本（可能是扫描件）：将上传原始 PDF",
+    "pdfKeptOriginal": "无法转换为 Markdown：将上传原始 PDF",
+    "addMoreFiles": "点击添加更多文件",
+    "fastModeLabel": "快速模式（总结长文档）",
+    "fastModeHint": "如果文档较长，AI 会在构建受众前先总结：等待更短、成本更低。",
+    "reuseAudienceLink": "或复用已创建的受众",
+    "reuseAudienceHint": "选择已有受众并提出新问题，无需重新构建图谱。"
   },
   "main": {
     "layoutGraph": "图谱",
@@ -339,7 +365,14 @@
     "notStarted": "未开始",
     "roundsProgress": "{current}/{total} 轮",
     "untitledSimulation": "未命名模拟",
-    "unknownFile": "未知文件"
+    "unknownFile": "未知文件",
+    "reuseAudience": "复用受众",
+    "reuseTitle": "复用此受众",
+    "reuseDesc": "将使用相同受众创建新的模拟，无需重新上传文档或构建图谱。之前的模拟会保留。",
+    "reusePlaceholder": "输入针对此受众的新问题或场景",
+    "reuseLaunch": "启动新模拟",
+    "reuseCreating": "正在创建模拟...",
+    "reuseError": "无法创建模拟：{error}"
   },
   "api": {
     "projectNotFound": "项目不存在: {id}",

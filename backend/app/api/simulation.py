@@ -22,7 +22,7 @@ from ..services.zep_graph_memory_updater import ZepGraphMemoryManager
 from ..utils.logger import get_logger
 from ..utils.locale import t, get_locale, set_locale
 from ..utils.zep_lifecycle import get_graph_readers, graph_lifecycle_lock
-from ..models.project import ProjectManager
+from ..models.project import ProjectManager, ProjectStatus
 
 logger = get_logger('mirofish.api.simulation')
 
@@ -245,12 +245,31 @@ def create_simulation():
                 "error": t('api.graphNotBuilt')
             }), 400
         
+        # Pregunta nueva opcional: permite reutilizar un proyecto/grafo ya construido
+        # sin modificar el proyecto ni las simulaciones anteriores.
+        raw_requirement = data.get('simulation_requirement')
+        simulation_requirement = None
+        if isinstance(raw_requirement, str) and raw_requirement.strip():
+            simulation_requirement = raw_requirement.strip()
+        elif raw_requirement not in (None, '') and not isinstance(raw_requirement, str):
+            return jsonify({
+                "success": False,
+                "error": "simulation_requirement must be a string"
+            }), 400
+
+        if data.get('graph_id') and project.graph_id and data.get('graph_id') != project.graph_id:
+            return jsonify({
+                "success": False,
+                "error": "graph_id does not belong to this project"
+            }), 400
+
         manager = SimulationManager()
         state = manager.create_simulation(
             project_id=project_id,
             graph_id=graph_id,
             enable_twitter=data.get('enable_twitter', True),
             enable_reddit=data.get('enable_reddit', True),
+            simulation_requirement=simulation_requirement,
         )
         
         return jsonify({
@@ -483,8 +502,8 @@ def prepare_simulation():
                 "error": t('api.projectNotFound', id=state.project_id)
             }), 404
         
-        # 获取模拟需求
-        simulation_requirement = project.simulation_requirement or ""
+        # 获取模拟需求 (propia de la simulación si reutilizó la audiencia)
+        simulation_requirement = (state.simulation_requirement or "").strip() or project.simulation_requirement or ""
         if not simulation_requirement:
             return jsonify({
                 "success": False,
@@ -956,8 +975,9 @@ def get_simulation_history():
             
             # 获取模拟配置信息（从 simulation_config.json 读取 simulation_requirement）
             config = manager.get_simulation_config(sim.simulation_id)
+            own_requirement = (sim.simulation_requirement or "").strip()
             if config:
-                sim_dict["simulation_requirement"] = config.get("simulation_requirement", "")
+                sim_dict["simulation_requirement"] = own_requirement or config.get("simulation_requirement", "")
                 time_config = config.get("time_config", {})
                 sim_dict["total_simulation_hours"] = time_config.get("total_simulation_hours", 0)
                 # 推荐轮数（后备值）
@@ -966,7 +986,7 @@ def get_simulation_history():
                     max(time_config.get("minutes_per_round", 60), 1)
                 )
             else:
-                sim_dict["simulation_requirement"] = ""
+                sim_dict["simulation_requirement"] = own_requirement
                 sim_dict["total_simulation_hours"] = 0
                 recommended_rounds = 0
             
@@ -984,6 +1004,15 @@ def get_simulation_history():
             
             # 获取关联项目的文件列表（最多3个）
             project = ProjectManager.get_project(sim.project_id)
+            # Audiencia reutilizable: el proyecto existe y su grafo está construido
+            sim_dict["graph_ready"] = bool(
+                project
+                and project.graph_id
+                and project.status == ProjectStatus.GRAPH_COMPLETED
+            )
+            sim_dict["project_name"] = project.name if project else ""
+            if not sim_dict.get("simulation_requirement") and project:
+                sim_dict["simulation_requirement"] = project.simulation_requirement or ""
             if project and hasattr(project, 'files') and project.files:
                 sim_dict["files"] = [
                     {"filename": f.get("filename", "未知文件")} 

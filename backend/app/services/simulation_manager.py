@@ -76,6 +76,10 @@ class SimulationState:
     
     # 错误信息
     error: Optional[str] = None
+
+    # Pregunta/escenario propio de esta simulación (reutilización de audiencia).
+    # None = usar project.simulation_requirement.
+    simulation_requirement: Optional[str] = None
     
     def to_dict(self) -> Dict[str, Any]:
         """完整状态字典（内部使用）"""
@@ -98,6 +102,7 @@ class SimulationState:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
             "error": self.error,
+            "simulation_requirement": self.simulation_requirement,
         }
     
     def get_default_platform(self) -> str:
@@ -200,6 +205,7 @@ class SimulationManager:
             created_at=data.get("created_at", datetime.now().isoformat()),
             updated_at=data.get("updated_at", datetime.now().isoformat()),
             error=data.get("error"),
+            simulation_requirement=data.get("simulation_requirement"),
         )
         
         self._simulations[simulation_id] = state
@@ -211,6 +217,7 @@ class SimulationManager:
         graph_id: str,
         enable_twitter: bool = True,
         enable_reddit: bool = True,
+        simulation_requirement: Optional[str] = None,
     ) -> SimulationState:
         """
         创建新的模拟
@@ -234,6 +241,7 @@ class SimulationManager:
             enable_twitter=enable_twitter,
             enable_reddit=enable_reddit,
             status=SimulationStatus.CREATED,
+            simulation_requirement=simulation_requirement,
         )
         
         self._save_simulation_state(state)
