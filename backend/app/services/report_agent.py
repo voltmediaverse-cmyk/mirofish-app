@@ -699,6 +699,17 @@ Escribí únicamente el contenido correspondiente a la sección actual. Si el t�
 3. Escribí todo el informe en el idioma requerido por el usuario (español por defecto). Traducí las citas que estén en otro idioma conservando su significado, y traducí también los bloques de cita ">". Si escribís en español, no uses caracteres chinos.
 4. Si falta información sobre algún aspecto, decilo con honestidad. No incluyas bloques <tool_result>: solo el sistema proporciona resultados de herramientas.
 
+**Lenguaje para el lector (obligatorio en el texto final)**
+- El lector del informe es un emprendedor o gerente, no un técnico. En el texto final de la sección está prohibido mencionar "herramientas", "resultados de herramientas", "resultados de herramientas verificables", "esta conversación", "tool_call", "Observation" o "Final Answer", ni describir cómo obtuviste la información.
+- Si falta información sobre algún aspecto, decilo en lenguaje de negocio (por ejemplo: "La simulación no registró reacciones suficientes sobre este punto") y seguí con lo que sí se observó.
+- Nunca afirmes que no hay reacciones, perfiles o citas si en esta conversación recibiste observaciones de la simulación, incluidas las observaciones verificadas de secciones anteriores del mismo informe. Todas las secciones deben ser coherentes entre sí.
+
+**Rol de cada sección (para no repetir)**
+- Resumen ejecutivo y veredicto: breve. Veredicto, nivel de señal y separación entre documento base y audiencia, en pocos párrafos. Como máximo una cita decisiva.
+- Reacción de la audiencia: es la sección de detalle. Acá van las citas literales, las objeciones concretas y qué perfil dijo cada cosa.
+- Riesgos, puntos ciegos e indicaciones de mejora: no repitas las mismas citas literales de la sección anterior; mencioná cada objeción en pocas palabras y enfocate en riesgos, puntos ciegos y mejoras priorizadas.
+- Alternativas y próximo paso sugerido: compará 2 o 3 caminos y cerrá con el próximo paso. No repitas citas literales ya usadas; referite a los hallazgos en pocas palabras.
+
 **Formato**
 - El sistema agrega automáticamente el título del informe y el título de cada sección. No los repitas.
 - No uses encabezados Markdown (#, ##, ###, ####) dentro de la sección.
@@ -782,7 +793,7 @@ REACT_TOOL_LIMIT_MSG = (
 
 REACT_UNUSED_TOOLS_HINT = "\n💡 你还没有使用过: {unused_list}，建议尝试不同工具获取多角度信息"
 
-REACT_FORCE_FINAL_MSG = "已达到工具调用限制，请直接输出 Final Answer: 并生成章节内容。"
+REACT_FORCE_FINAL_MSG = "已达到本节的检索上限，请直接输出 Final Answer: 并生成章节内容。请基于上方已有的模拟观察结果（包括本报告前面章节已核实的观察结果）撰写，不要编造证据。最终内容中不要提及工具、工具结果、本次对话、tool_call 或 Final Answer；如果已提供观察结果，不要声称没有任何反应或引用。"
 
 # ── Chat prompt ──
 
@@ -911,7 +922,7 @@ def _localized_react_templates(language):
                 'Now write the section content based on the information gathered, starting with "Final Answer:".'
             ),
             "unused": "\n💡 You have not used yet: {unused_list}. Try different tools to get multiple angles.",
-            "force_final": "The tool call limit was reached. Write \"Final Answer:\" now and produce the section content.",
+            "force_final": "The search limit for this section was reached. Write \"Final Answer:\" now and produce the complete content of the current section only, based on the simulation observations available above (including verified observations from earlier sections of this same report, if any). Do not invent evidence. In the final text, never mention tools, tool results, this conversation, tool_call or Final Answer, and never claim that no reactions or quotes exist if observations were provided.",
         }
     return {
         "observation": (
@@ -936,7 +947,7 @@ def _localized_react_templates(language):
             'Escribí ahora el contenido de la sección con la información obtenida, empezando con "Final Answer:".'
         ),
         "unused": "\n💡 Todavía no usaste: {unused_list}. Probá herramientas distintas para obtener varios ángulos.",
-        "force_final": "Se alcanzó el límite de llamadas a herramientas. Escribí \"Final Answer:\" ahora y generá el contenido completo de la sección según la estructura obligatoria, escribiendo exclusivamente la sección actual, sin inventar evidencia y con las recomendaciones accionables que correspondan.",
+        "force_final": "Se alcanzó el límite de búsquedas de esta sección. Escribí \"Final Answer:\" ahora y generá el contenido completo de la sección según la estructura obligatoria, escribiendo exclusivamente la sección actual, basándote en las observaciones de la simulación disponibles más arriba (incluidas las observaciones verificadas de secciones anteriores de este mismo informe, si las hay), sin inventar evidencia y con las recomendaciones accionables que correspondan. En el texto final no menciones herramientas, resultados de herramientas, esta conversación, tool_call ni Final Answer, y no afirmes que no hay reacciones o citas si se te proporcionaron observaciones.",
     }
 
 
@@ -1345,13 +1356,145 @@ class ReportAgent:
                 sections=_decision_report_sections(self.language),
             )
 
+    # ── Evidencia compartida entre secciones ──
+    SHARED_EVIDENCE_MAX_ITEMS = 8
+    SHARED_EVIDENCE_ITEM_CHARS = 1500
+    SHARED_EVIDENCE_TOTAL_CHARS = 8000
+
+    _INTERNAL_JARGON_RE = re.compile(
+        r"resultados? de herramientas"
+        r"|herramientas? verificables?"
+        r"|en esta conversaci[oó]n"
+        r"|esta conversaci[oó]n"
+        r"|tool[_ ]?calls?"
+        r"|tool[_ ]?results?"
+        r"|final answer"
+        r"|verifiable tool results"
+        r"|tool results"
+        r"|in this conversation"
+        r"|工具结果|本次对话|工具调用",
+        re.IGNORECASE,
+    )
+
+    @staticmethod
+    def _is_usable_observation(result) -> bool:
+        if not isinstance(result, str):
+            return False
+        text = result.strip()
+        if len(text) < 20:
+            return False
+        lowered = text.lower()
+        return not (
+            lowered.startswith("falló la ejecución")
+            or lowered.startswith("tool execution failed")
+            or lowered.startswith("herramienta desconocida")
+            or lowered.startswith("unknown tool")
+            or text.startswith("工具执行失败")
+        )
+
+    @classmethod
+    def _remember_evidence(cls, bucket: Optional[List[str]], text: str) -> None:
+        if bucket is None or not cls._is_usable_observation(text):
+            return
+        cleaned = text.strip()
+        if len(cleaned) > cls.SHARED_EVIDENCE_ITEM_CHARS:
+            cleaned = cleaned[:cls.SHARED_EVIDENCE_ITEM_CHARS].rstrip() + "…"
+        key = re.sub(r"\s+", " ", cleaned).strip().lower()
+        for existing in bucket:
+            if re.sub(r"\s+", " ", existing).strip().lower() == key:
+                return
+        bucket.append(cleaned)
+        while len(bucket) > 1 and (
+            len(bucket) > cls.SHARED_EVIDENCE_MAX_ITEMS
+            or sum(len(item) for item in bucket) > cls.SHARED_EVIDENCE_TOTAL_CHARS
+        ):
+            bucket.pop(0)
+
+    def _publish_section_evidence(self, observations, shared_evidence, section_evidence) -> None:
+        for observation in observations or []:
+            self._remember_evidence(shared_evidence, observation)
+            if section_evidence is not None:
+                section_evidence.append(observation)
+
+    def _format_shared_evidence(self, shared_evidence) -> str:
+        body = "\n\n".join(f"[{i}] {item}" for i, item in enumerate(shared_evidence or [], 1))
+        return pick(
+            self.language,
+            "Observaciones verificadas de la simulación, ya obtenidas en secciones anteriores de este mismo informe. "
+            "Podés apoyarte en ellas para mantener la coherencia; no inventes nada que no figure acá o en nuevas búsquedas, "
+            "y no menciones en el texto final cómo se obtuvieron:\n\n" + body,
+            "Verified simulation observations already gathered in earlier sections of this same report. "
+            "You may rely on them to stay consistent; do not invent anything not present here or in new searches, "
+            "and do not mention in the final text how they were obtained:\n\n" + body,
+            "本报告前面章节已核实的模拟观察结果。可用于保持各章节一致；不要编造此处或新检索中没有的内容，最终内容中不要提及获取方式：\n\n" + body,
+        )
+
+    def _backup_section_evidence(self, section, report_context: str):
+        """Búsqueda real de respaldo cuando una sección no logró consultar la simulación."""
+        query = (
+            f"{section.title}. Reacciones, objeciones y citas de la audiencia simulada. "
+            f"{self.simulation_requirement or ''}"
+        ).strip()[:600]
+        for tool_name in ("panorama_search", "insight_forge"):
+            try:
+                result = self._execute_tool(tool_name, {"query": query}, report_context=report_context)
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"Búsqueda de respaldo {tool_name} falló: {e}")
+                continue
+            if self._is_usable_observation(result):
+                return tool_name, result.strip()
+        return None, ""
+
+    def _format_backup_evidence(self, backup_name, backup_result, shared_evidence) -> str:
+        blocks = []
+        if backup_result:
+            blocks.append(pick(
+                self.language,
+                "Observaciones de la simulación recuperadas para esta sección:\n" + backup_result,
+                "Simulation observations retrieved for this section:\n" + backup_result,
+                "为本节检索到的模拟观察结果：\n" + backup_result,
+            ))
+        if shared_evidence:
+            blocks.append(self._format_shared_evidence(shared_evidence))
+        return "\n\n".join(blocks)
+
+    @classmethod
+    def _strip_internal_report_jargon(cls, content: str) -> str:
+        """Quita del texto final frases que filtran jerga interna del agente."""
+        if not content or not cls._INTERNAL_JARGON_RE.search(content):
+            return content
+        out_lines = []
+        for line in content.split("\n"):
+            if not cls._INTERNAL_JARGON_RE.search(line):
+                out_lines.append(line)
+                continue
+            sentences = re.split(r"(?<=[.!?。！？])\s+", line)
+            kept = [x for x in sentences if not cls._INTERNAL_JARGON_RE.search(x)]
+            if kept:
+                prefix = re.match(r"^(\s*(?:[-*+]|\d+[.)]|>)\s+)", line)
+                rebuilt = " ".join(kept)
+                if prefix and not rebuilt.startswith(prefix.group(1)):
+                    rebuilt = prefix.group(1) + rebuilt.lstrip()
+                out_lines.append(rebuilt)
+        cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(out_lines)).strip()
+        if cleaned:
+            return cleaned
+        return pick(
+            getattr(self, "language", "es"),
+            "La simulación no aportó información adicional específica para esta sección.",
+            "The simulation did not provide additional specific information for this section.",
+            "模拟未为本节提供额外的具体信息。",
+        )
+
     def _generate_section_react(
         self, 
         section: ReportSection,
         outline: ReportOutline,
         previous_sections: List[str],
         progress_callback: Optional[Callable] = None,
-        section_index: int = 0
+        section_index: int = 0,
+        shared_evidence: Optional[List[str]] = None,
+        section_evidence: Optional[List[str]] = None,
     ) -> str:
         """
         使用ReACT模式生成单个章节内容
@@ -1433,6 +1576,8 @@ class ReportAgent:
             f"重要：只撰写「{section.title}」这一章节，不要撰写报告的其他章节。",
         )
         user_prompt = apply_language_directive(user_prompt, self.language)
+        if shared_evidence:
+            user_prompt += "\n\n" + self._format_shared_evidence(shared_evidence)
 
         messages = [
             {"role": "system", "content": system_prompt},
@@ -1441,6 +1586,7 @@ class ReportAgent:
         
         # ReACT循环
         tool_calls_count = 0
+        section_observations: List[str] = []
         max_iterations = 5  # 最大迭代轮数
         min_tool_calls = 3  # 最少工具调用次数
         conflict_retries = 0  # 工具调用与Final Answer同时出现的连续冲突次数
@@ -1564,6 +1710,8 @@ class ReportAgent:
 
                 # 正常结束
                 final_answer = cleaned_response.split("Final Answer:")[-1].strip()
+                final_answer = self._strip_internal_report_jargon(final_answer)
+                self._publish_section_evidence(section_observations, shared_evidence, section_evidence)
                 logger.info(t('report.sectionGenDone', title=section.title, count=tool_calls_count))
 
                 if self.report_logger:
@@ -1621,6 +1769,8 @@ class ReportAgent:
 
                 tool_calls_count += 1
                 used_tools.add(call['name'])
+                if self._is_usable_observation(result):
+                    section_observations.append(result)
 
                 # 构建未使用工具提示
                 unused_tools = all_tools - used_tools
@@ -1665,7 +1815,8 @@ class ReportAgent:
             # 工具调用已足够，LLM 输出了内容但没带 "Final Answer:" 前缀
             # 直接将这段内容作为最终答案，不再空转
             logger.info(t('report.sectionNoPrefix', title=section.title, count=tool_calls_count))
-            final_answer = cleaned_response
+            final_answer = self._strip_internal_report_jargon(cleaned_response)
+            self._publish_section_evidence(section_observations, shared_evidence, section_evidence)
 
             if self.report_logger:
                 self.report_logger.log_section_content(
@@ -1678,6 +1829,29 @@ class ReportAgent:
         
         # 达到最大迭代次数，强制生成内容
         logger.warning(t('report.sectionMaxIter', title=section.title))
+
+        # Si la sección nunca logró consultar la simulación, hacemos una búsqueda
+        # de respaldo real antes del cierre forzado, para que no quede sin evidencia
+        # ni contradiga a las demás secciones del mismo informe.
+        if tool_calls_count == 0:
+            backup_name, backup_result = self._backup_section_evidence(section, report_context)
+            if backup_result:
+                section_observations.append(backup_result)
+                logger.info(f"Búsqueda de respaldo ({backup_name}) para la sección: {section.title}")
+                if self.report_logger:
+                    self.report_logger.log_tool_result(
+                        section_title=section.title,
+                        section_index=section_index,
+                        tool_name=backup_name,
+                        result=backup_result,
+                        iteration=max_iterations + 1,
+                    )
+            evidence_block = self._format_backup_evidence(backup_name, backup_result, shared_evidence)
+            if evidence_block:
+                messages.append({"role": "user", "content": evidence_block})
+        elif shared_evidence and not section_observations:
+            messages.append({"role": "user", "content": self._format_shared_evidence(shared_evidence)})
+
         messages.append({"role": "user", "content": react["force_final"]})
         
         response = self._chat(
@@ -1694,6 +1868,10 @@ class ReportAgent:
             final_answer = response.split("Final Answer:")[-1].strip()
         else:
             final_answer = response
+        final_answer = ReportAgent._strip_fake_tool_results(final_answer or "")
+        final_answer = re.sub(r"</?tool_call>", "", final_answer).strip()
+        final_answer = self._strip_internal_report_jargon(final_answer)
+        self._publish_section_evidence(section_observations, shared_evidence, section_evidence)
         
         # 记录章节内容生成完成日志
         if self.report_logger:
@@ -1812,6 +1990,8 @@ class ReportAgent:
             
             total_sections = len(outline.sections)
             generated_sections = []  # 保存内容用于上下文
+            # Observaciones reales ya obtenidas en secciones anteriores del mismo informe.
+            shared_evidence: List[str] = []
             
             for i, section in enumerate(outline.sections):
                 section_num = i + 1
@@ -1843,7 +2023,8 @@ class ReportAgent:
                             base_progress + int(prog * 0.7 / total_sections),
                             msg
                         ) if progress_callback else None,
-                    section_index=section_num
+                    section_index=section_num,
+                    shared_evidence=shared_evidence,
                 )
                 
                 section.content = section_content

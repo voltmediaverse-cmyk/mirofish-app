@@ -124,7 +124,7 @@ def _is_cjk(ch):
 
 
 class _ReportPDF(FPDF):
-    def __init__(self, report_id, date):
+    def __init__(self, report_id, date, total_pages=None):
         super().__init__(orientation="P", unit="mm", format="A4")
         self.report_id = str(report_id)
         self.report_date = date
@@ -137,6 +137,8 @@ class _ReportPDF(FPDF):
         self.c_margin = 0
         self.set_margins(20, 30, 20)
         self.set_auto_page_break(auto=False)
+        # El pie se dibuja con text(), que no sustituye {nb}; el total se pasa en una segunda pasada.
+        self.total_pages = total_pages
         self.set_title(f"Ensayia - Informe {self.report_id}")
         self.set_author("Ensayia")
         self.set_creator("Ensayia")
@@ -236,11 +238,18 @@ class _ReportPDF(FPDF):
         self.set_line_width(0.2)
         self.line(20, self.h - 17, self.w - 20, self.h - 17)
         self.draw(20, self.h - 14.5, "ensayia.com", "", 8, MUTED, 4)
-        label = f"Página {self.page_no()}"
+        total = self.total_pages if self.total_pages else self.page_no()
+        label = f"Página {self.page_no()} de {total}"
         self.draw(self.w - 20 - self.width(label, "", 8), self.h - 14.5, label, "", 8, MUTED, 4)
 
     def ensure(self, height):
         if self.y + height > self.h - 23:
+            self.add_page()
+
+    def keep_heading(self, minimum=32):
+        """Evita títulos huérfanos: si quedan menos de `minimum` mm, pasa de página."""
+        bottom = self.h - 23
+        if bottom - self.y < minimum and self.y > self.t_margin + 1:
             self.add_page()
 
     def layout(self, runs, available, size):
@@ -389,7 +398,15 @@ def _is_block(line):
 
 def render_report_pdf(markdown, report_id, date=None, title=None):
     """Genera el PDF en memoria y devuelve sus bytes."""
-    pdf = _ReportPDF(report_id, _format_date(date))
+    formatted_date = _format_date(date)
+    first_pass = _render_report_pdf(markdown, report_id, formatted_date, title, None)
+    total = first_pass.page_no()
+    pdf = _render_report_pdf(markdown, report_id, formatted_date, title, total)
+    return bytes(pdf.output())
+
+
+def _render_report_pdf(markdown, report_id, formatted_date, title, total_pages):
+    pdf = _ReportPDF(report_id, formatted_date, total_pages)
     lines = pdf.prepare(markdown).split("\n")
     pdf.add_page()
 
@@ -404,6 +421,7 @@ def render_report_pdf(markdown, report_id, date=None, title=None):
             break
 
     i = 0
+    seen_title = None
     while i < len(lines):
         raw = lines[i]
         s = raw.strip()
@@ -429,11 +447,21 @@ def render_report_pdf(markdown, report_id, date=None, title=None):
             i += 1
             continue
 
-        heading = HEADING.match(raw)
+        # Encabezados sin espacio ("###Título") también deben renderizarse como títulos.
+        heading = HEADING.match(raw) or re.match(r"^\s{0,3}(#{1,6})([^\s#].*)$", raw)
         if heading:
             level = len(heading.group(1))
             text = re.sub(r"\s+#+\s*$", "", heading.group(2) or "").strip()
+            normalized = "".join(t for t, _ in parse_inline(text)).strip().casefold()
+            if level == 1:
+                if seen_title is not None and normalized and normalized == seen_title:
+                    i += 1
+                    continue
+                if seen_title is None:
+                    seen_title = normalized
             if text:
+                text = text.replace("**", "").replace("`", "").strip()
+                pdf.keep_heading(32)
                 if level == 1:
                     pdf.paragraph(text, size=21, height=9.2, bold=True, color=DARK, after=5, keep_next=True)
                 elif level == 2:
@@ -521,4 +549,4 @@ def render_report_pdf(markdown, report_id, date=None, title=None):
             i += 1
         pdf.paragraph(" ".join(parts))
 
-    return bytes(pdf.output())
+    return pdf

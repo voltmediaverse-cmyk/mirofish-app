@@ -622,11 +622,10 @@ def download_report(report_id: str):
         return response
 
     except Exception as e:
-        logger.error(f"下载报告失败: {str(e)}")
+        logger.error(f"下载报告失败: {str(e)}", exc_info=True)
         return jsonify({
             "success": False,
-            "error": str(e),
-            "traceback": traceback.format_exc()
+            "error": "No se pudo descargar el informe. Intentá nuevamente."
         }), 500
 
 
