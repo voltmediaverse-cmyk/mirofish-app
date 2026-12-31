@@ -196,7 +196,11 @@ def handle_event(payload: dict) -> dict:
 
     if event_type in CUSTOMER_EVENTS:
         auth.remember_paddle_customer(data.get("id"), data.get("email"))
-        return {"handled": True, "event_type": event_type, "action": "customer_cached"}
+        replayed = _replay_pending(customer_id=data.get("id"))
+        result = {"handled": True, "event_type": event_type, "action": "customer_cached"}
+        if replayed:
+            result["replayed"] = replayed
+        return result
 
     if event_type not in ACTIVATING_EVENTS and event_type not in STATUS_EVENTS:
         return {"handled": False, "event_type": event_type, "reason": "evento ignorado"}
@@ -205,13 +209,13 @@ def handle_event(payload: dict) -> dict:
         return {"handled": True, "event_type": event_type, "action": "duplicate"}
 
     try:
-        return _apply_subscription_event(event_type, data)
+        return _apply_subscription_event(event_type, data, payload_event_id=event_id)
     except Exception:
         auth.unmark_paddle_event(event_id)  # permitir el reintento de Paddle
         raise
 
 
-def _apply_subscription_event(event_type: str, data: dict) -> dict:
+def _apply_subscription_event(event_type: str, data: dict, payload_event_id: Optional[str] = None, replaying: bool = False) -> dict:
     customer_id, subscription_id = _ids(event_type, data)
     email, user = resolve_email(data, customer_id, subscription_id)
     status = _status_for(event_type, data)
@@ -219,6 +223,10 @@ def _apply_subscription_event(event_type: str, data: dict) -> dict:
 
     if not email:
         logger.warning("Webhook %s sin email resoluble (customer=%s, subscription=%s)", event_type, customer_id, subscription_id)
+        if customer_id or subscription_id:
+            # Puede llegar antes que customer.created: se guarda y se aplica cuando se conozca el email.
+            auth.save_pending_paddle_event(payload_event_id, event_type, customer_id, subscription_id, data)
+            return {"handled": False, "event_type": event_type, "reason": "email pendiente; se aplicará al conocer el cliente"}
         return {"handled": False, "event_type": event_type, "reason": "no se pudo determinar el email del cliente"}
 
     ids: dict[str, Any] = {}
@@ -226,6 +234,12 @@ def _apply_subscription_event(event_type: str, data: dict) -> dict:
         ids["paddle_customer_id"] = customer_id
     if subscription_id:
         ids["paddle_subscription_id"] = subscription_id
+
+    # Aplicar primero los eventos pendientes anteriores de esta suscripción (en orden de llegada)
+    # y después el evento actual, que queda como estado vigente.
+    replayed_before = [] if replaying else _replay_pending(customer_id=customer_id, subscription_id=subscription_id)
+    if replayed_before:
+        user = auth.get_user_by_email(email)
 
     if user is None:
         if event_type not in ACTIVATING_EVENTS:
@@ -264,3 +278,15 @@ def _apply_subscription_event(event_type: str, data: dict) -> dict:
     auth.update_user(user["id"], **updates)
     logger.info("Suscripción actualizada por %s: %s -> %s", event_type, email, status)
     return {"handled": True, "event_type": event_type, "action": "updated", "email": email, "status": status}
+
+
+def _replay_pending(customer_id: Optional[str] = None, subscription_id: Optional[str] = None) -> list:
+    """Aplica eventos de suscripción que llegaron antes de conocer el email del cliente."""
+    results = []
+    for pending in auth.pop_pending_paddle_events(customer_id=customer_id, subscription_id=subscription_id):
+        try:
+            res = _apply_subscription_event(pending["event_type"], pending["data"], payload_event_id=pending["event_id"], replaying=True)
+            results.append({"event_type": pending["event_type"], "action": res.get("action"), "handled": res.get("handled")})
+        except Exception:
+            logger.exception("No se pudo aplicar el evento pendiente de Paddle %s", pending.get("event_id"))
+    return results

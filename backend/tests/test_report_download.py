@@ -60,7 +60,6 @@ def test_download_report_pdf_spanish(client):
     for expected in [
         "ENSAYIA · INFORME DE SIMULACIÓN",
         "29/12/2026",
-        REPORT_ID,
         "Predicción para España",
         "áéíóúñÁÉÍÓÚÑ ¿¡ «» — – …",
         "información importante",
@@ -75,6 +74,9 @@ def test_download_report_pdf_spanish(client):
         assert expected in text
     assert "**" not in text
     assert "###" not in text
+    # El ID interno no debe aparecer en el PDF (cabecera incluida).
+    assert REPORT_ID not in text
+    assert "report_" not in text
     with pymupdf.open(stream=response.data, filetype="pdf") as doc:
         spans = [
             span

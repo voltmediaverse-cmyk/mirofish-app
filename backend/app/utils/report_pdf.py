@@ -139,7 +139,7 @@ class _ReportPDF(FPDF):
         self.set_auto_page_break(auto=False)
         # El pie se dibuja con text(), que no sustituye {nb}; el total se pasa en una segunda pasada.
         self.total_pages = total_pages
-        self.set_title(f"Ensayia - Informe {self.report_id}")
+        self.set_title("Ensayia - Informe de simulación")
         self.set_author("Ensayia")
         self.set_creator("Ensayia")
 
@@ -220,7 +220,8 @@ class _ReportPDF(FPDF):
     def header(self):
         label = "ENSAYIA · INFORME DE SIMULACIÓN"
         self.draw(20, 13, label, "B", 8, ACCENT, 4)
-        meta = self.prepare(f"{self.report_date}  ·  {self.report_id}").replace("\n", " ")
+        # La cabecera muestra solo la fecha: el ID interno (report_...) no se expone.
+        meta = self.prepare(str(self.report_date)).replace("\n", " ")
         w = self.width(meta, "", 7.5)
         if w > 90:
             while meta and self.width(meta + "…", "", 7.5) > 90:

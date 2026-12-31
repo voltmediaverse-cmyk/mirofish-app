@@ -356,3 +356,15 @@ def test_spa_fallback_serves_index(tmp_path, monkeypatch, client):
     assert c.get("/assets/app.js").status_code == 200
     assert c.get("/assets/missing.js").status_code == 404
     assert c.get("/api/nope").status_code in (401, 404)
+
+
+def test_subscription_before_customer_event_is_applied_later(client):
+    sub = subscription_event("subscription.created", sub_id="sub_late", ctm_id="ctm_late", price=PRO_PRICE, include_email=False)
+    r = send_webhook(client, sub)
+    assert r.status_code == 200
+    assert r.json["handled"] is False
+    cust = {"event_id": "evt_c_late", "event_type": "customer.created", "data": {"id": "ctm_late", "email": "tarde@example.com"}}
+    assert send_webhook(client, cust).status_code == 200
+    user = auth_service.get_user_by_email("tarde@example.com")
+    assert user is not None
+    assert (user["plan"], user["subscription_status"]) == ("pro", "active")

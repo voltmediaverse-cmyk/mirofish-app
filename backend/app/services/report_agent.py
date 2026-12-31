@@ -2101,7 +2101,7 @@ class ReportAgent:
         except Exception as e:
             logger.error(t('report.reportGenFailed', error=str(e)))
             report.status = ReportStatus.FAILED
-            report.error = str(e)
+            report.error = "No se pudo generar el informe. Intentá nuevamente en unos minutos."
             
             # 记录错误日志
             if self.report_logger:
@@ -2111,7 +2111,7 @@ class ReportAgent:
             try:
                 ReportManager.save_report(report)
                 ReportManager.update_progress(
-                    report_id, "failed", -1, t('progress.reportFailed', error=str(e)),
+                    report_id, "failed", -1, "No se pudo generar el informe. Intentá nuevamente en unos minutos.",
                     completed_sections=completed_section_titles
                 )
             except Exception:

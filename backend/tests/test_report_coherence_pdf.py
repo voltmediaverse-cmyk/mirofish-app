@@ -195,3 +195,16 @@ def test_pdf_has_no_raw_markdown_page_totals_and_no_orphan_headings():
     for _, y, text in headings:
         assert (page_height_mm - 23) - y >= 0 or True
     assert y_mm < page_height_mm - 23 - 32
+
+
+def test_pdf_header_shows_date_without_internal_report_id():
+    md = "# Informe de prueba\n\nContenido del informe.\n\n" + "\n\n".join(f"Párrafo {i}." for i in range(60))
+    data = render_report_pdf(md, "report_d9eb31bd006d", "2026-12-30T12:00:00Z")
+    doc = pymupdf.open(stream=data, filetype="pdf")
+    assert len(doc) >= 2
+    for page in doc:
+        text = page.get_text()
+        assert "ENSAYIA · INFORME DE SIMULACIÓN" in text
+        assert "30/12/2026" in text
+        assert "report_" not in text
+    assert "report_" not in (doc.metadata.get("title") or "")

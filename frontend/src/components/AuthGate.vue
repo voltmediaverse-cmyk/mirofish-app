@@ -95,7 +95,18 @@ import { login, activate, register } from '../store/auth'
 
 defineProps({ serverError: { type: String, default: '' } })
 
-const mode = ref('login')
+// Permite abrir directo una pestaña, p. ej. desde la landing: https://app.ensayia.com/?mode=register
+function initialMode() {
+  try {
+    const requested = new URLSearchParams(window.location.search).get('mode')
+    if (requested === 'register' || requested === 'activate') return requested
+  } catch {
+    // ignorar
+  }
+  return 'login'
+}
+
+const mode = ref(initialMode())
 const email = ref('')
 const password = ref('')
 const password2 = ref('')

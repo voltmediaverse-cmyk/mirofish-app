@@ -400,8 +400,8 @@
       </div>
     </div>
 
-    <!-- Bottom Console Logs -->
-    <div class="console-logs">
+    <!-- Bottom Console Logs (solo admin) -->
+    <div v-if="isAdmin" class="console-logs">
       <div class="log-header">
         <span class="log-title">{{ $t('ui.consoleOutput') }}</span>
         <span class="log-id">{{ reportId || $t('reportProgress.noReport') }}</span>
@@ -421,6 +421,10 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getAgentLog, getConsoleLog } from '../api/report'
 import { API_BASE_URL } from '../api/index'
+import { authState } from '../store/auth'
+
+// La consola técnica de logs solo se muestra al administrador.
+const isAdmin = computed(() => !!authState.authDisabled || authState.user?.role === 'admin')
 
 const router = useRouter()
 const { t, locale } = useI18n()
@@ -2159,7 +2163,7 @@ const extractFinalContent = (response) => {
 }
 
 const fetchConsoleLog = async () => {
-  if (!props.reportId) return
+  if (!props.reportId || !isAdmin.value) return
   
   try {
     const res = await getConsoleLog(props.reportId, consoleLogLine.value)

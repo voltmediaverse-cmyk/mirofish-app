@@ -126,6 +126,14 @@ CREATE TABLE IF NOT EXISTS paddle_customers (
     email TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS paddle_pending_events (
+    event_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL,
+    customer_id TEXT,
+    subscription_id TEXT,
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS paddle_events (
     event_id TEXT PRIMARY KEY,
     event_type TEXT NOT NULL,
@@ -651,3 +659,46 @@ def plan_snapshot(user: Optional[dict]) -> dict:
             "report_download": True,
         },
     }
+
+
+def save_pending_paddle_event(event_id, event_type, customer_id, subscription_id, data) -> None:
+    """Guarda un evento de suscripción cuyo email todavía no se pudo resolver."""
+    import json as _json
+    if not event_id:
+        return
+    with _connect() as conn:
+        conn.execute(
+            """INSERT OR REPLACE INTO paddle_pending_events
+               (event_id, event_type, customer_id, subscription_id, payload, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (event_id, event_type, customer_id, subscription_id, _json.dumps(data), _now()),
+        )
+
+
+def pop_pending_paddle_events(customer_id=None, subscription_id=None) -> list:
+    """Devuelve y borra los eventos pendientes asociados a un cliente o suscripción."""
+    import json as _json
+    clauses, params = [], []
+    if customer_id:
+        clauses.append("customer_id = ?")
+        params.append(customer_id)
+    if subscription_id:
+        clauses.append("subscription_id = ?")
+        params.append(subscription_id)
+    if not clauses:
+        return []
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT event_id, event_type, payload FROM paddle_pending_events WHERE "
+            + " OR ".join(clauses) + " ORDER BY created_at",
+            params,
+        ).fetchall()
+        for row in rows:
+            conn.execute("DELETE FROM paddle_pending_events WHERE event_id = ?", (row["event_id"],))
+    out = []
+    for row in rows:
+        try:
+            out.append({"event_id": row["event_id"], "event_type": row["event_type"], "data": _json.loads(row["payload"])})
+        except ValueError:
+            continue
+    return out
