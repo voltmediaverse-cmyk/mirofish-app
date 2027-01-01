@@ -856,5 +856,21 @@
     "chars": "caracteres",
     "profileN": "Perfil {n}",
     "noReport": "Sin informe"
+  },
+  "adminCosts": {
+    "title": "Costos de IA",
+    "tabUsers": "Usuarios",
+    "tabCosts": "Costos",
+    "monthSpend": "Gasto del mes (USD)",
+    "allTimeSpend": "Gasto histórico (USD)",
+    "totalTokens": "Tokens totales",
+    "byStage": "Desglose por etapa",
+    "recentRuns": "Últimas corridas",
+    "calls": "Llamadas",
+    "tokens": "Tokens",
+    "empty": "Todavía no hay consumo registrado.",
+    "refresh": "Actualizar",
+    "error": "No se pudieron cargar los costos.",
+    "coverageNote": "Incluye las llamadas de IA del backend: condensado del modo rápido, ontología, perfiles, configuración, informe y chat con el informe. Las rondas de la simulación y las entrevistas corren en un proceso aparte que no informa tokens, así que su costo no está incluido."
   }
 }

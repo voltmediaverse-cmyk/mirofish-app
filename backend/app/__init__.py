@@ -122,6 +122,12 @@ def create_app(config_class=Config):
             logger.debug(f"请求体: {request.get_json(silent=True)}")
     
     @app.before_request
+    def reset_llm_usage_context():
+        from .services.llm_usage import reset_usage_context
+        reset_usage_context()
+        return None
+
+    @app.before_request
     def require_auth():
         path = request.path
         if request.method == 'OPTIONS' or not path.startswith('/api/'):

@@ -17,3 +17,5 @@ export const upsertUser = (data) =>
 
 export const register = (email, password) =>
   service({ url: '/api/auth/register', method: 'post', data: { email, password } })
+
+export const getAdminCosts = () => service({ url: '/api/auth/admin/costs', method: 'get' })

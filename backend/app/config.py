@@ -28,6 +28,11 @@ class Config:
     LLM_API_KEY = os.environ.get('LLM_API_KEY')
     LLM_BASE_URL = os.environ.get('LLM_BASE_URL', 'https://api.openai.com/v1')
     LLM_MODEL_NAME = os.environ.get('LLM_MODEL_NAME', 'gpt-4o-mini')
+
+    # Modelo opcional solo para el informe final (si no se define, usa LLM_*)
+    REPORT_LLM_MODEL_NAME = os.environ.get('REPORT_LLM_MODEL_NAME') or None
+    REPORT_LLM_BASE_URL = os.environ.get('REPORT_LLM_BASE_URL') or None
+    REPORT_LLM_API_KEY = os.environ.get('REPORT_LLM_API_KEY') or None
     
     # Zep配置
     ZEP_API_KEY = os.environ.get('ZEP_API_KEY')
@@ -74,3 +79,18 @@ class Config:
             import warnings
             warnings.warn("Flask DEBUG mode is enabled. Do not use in production.", RuntimeWarning)
         return errors
+
+
+def is_openrouter(base_url) -> bool:
+    return bool(base_url) and 'openrouter.ai' in str(base_url).lower()
+
+
+def openai_client_kwargs(api_key, base_url) -> dict:
+    """Kwargs para OpenAI(...), agregando los headers recomendados por OpenRouter."""
+    kwargs = {"api_key": api_key, "base_url": base_url}
+    if is_openrouter(base_url):
+        kwargs["default_headers"] = {
+            "HTTP-Referer": "https://ensayia.com",
+            "X-Title": "Ensayia",
+        }
+    return kwargs

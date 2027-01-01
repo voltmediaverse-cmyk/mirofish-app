@@ -9,7 +9,7 @@ import re
 from typing import Optional, Dict, Any, List
 from openai import OpenAI
 
-from ..config import Config
+from ..config import Config, openai_client_kwargs
 from .openai_chat_compat import create_chat_completion, extract_chat_completion_text
 
 
@@ -104,10 +104,7 @@ class LLMClient:
         if not self.api_key:
             raise ValueError("LLM_API_KEY 未配置")
         
-        self.client = OpenAI(
-            api_key=self.api_key,
-            base_url=self.base_url
-        )
+        self.client = OpenAI(**openai_client_kwargs(self.api_key, self.base_url))
 
     def _create_completion(
         self,
@@ -119,7 +116,7 @@ class LLMClient:
     ) -> Any:
         """Send one raw Chat Completions request through the compatibility layer."""
 
-        return create_chat_completion(
+        response = create_chat_completion(
             self.client,
             model=self.model,
             messages=messages,
@@ -127,6 +124,12 @@ class LLMClient:
             max_tokens=max_tokens,
             response_format=response_format,
         )
+        try:
+            from ..services.llm_usage import record_response
+            record_response(response, self.model)
+        except Exception:  # el medidor nunca debe romper una llamada
+            logger.debug("No se pudo registrar el uso de LLM", exc_info=True)
+        return response
     
     def chat(
         self,

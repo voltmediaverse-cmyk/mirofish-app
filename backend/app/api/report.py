@@ -11,6 +11,7 @@ from flask import request, jsonify, send_file
 
 from . import report_bp
 from ..config import Config
+from ..services import llm_usage
 from ..services.report_agent import ReportAgent, ReportManager, ReportStatus
 from ..services.simulation_manager import SimulationManager
 from ..services.simulation_runner import SimulationRunner, RunnerStatus
@@ -243,8 +244,17 @@ def generate_report():
             current_locale = get_locale()
             register_graph_reader(graph_id, report_id)
 
+            usage_user_id = llm_usage.current_request_user_id()
+            usage_project_id = getattr(state, "project_id", None)
+
             def run_generate():
                 set_locale(current_locale)
+                llm_usage.set_usage_context(
+                    stage="report",
+                    project_id=usage_project_id,
+                    simulation_id=simulation_id,
+                    user_id=usage_user_id,
+                )
                 try:
                     task_manager.update_task(
                         task_id,
@@ -724,6 +734,11 @@ def chat_with_report_agent():
         simulation_requirement = (getattr(state, 'simulation_requirement', None) or "").strip() or project.simulation_requirement or ""
         
         # 创建Agent并进行对话
+        llm_usage.set_usage_context(
+            stage="report_chat",
+            project_id=getattr(state, "project_id", None),
+            simulation_id=simulation_id,
+        )
         agent = ReportAgent(
             graph_id=graph_id,
             simulation_id=simulation_id,

@@ -19,6 +19,15 @@ from datetime import datetime
 from enum import Enum
 
 from ..config import Config
+
+
+def _uses_report_llm_override() -> bool:
+    """True si hay un modelo/proveedor dedicado para el informe (REPORT_LLM_*)."""
+    return bool(
+        getattr(Config, "REPORT_LLM_MODEL_NAME", None)
+        or getattr(Config, "REPORT_LLM_BASE_URL", None)
+        or getattr(Config, "REPORT_LLM_API_KEY", None)
+    )
 from ..utils.llm_client import LLMClient
 from ..utils.logger import get_logger
 from ..utils.locale import get_language_instruction, set_locale, t
@@ -1000,8 +1009,19 @@ class ReportAgent:
         # Idioma de salida: explícito > texto del escenario > Accept-Language > español
         self.language = detect_content_language(simulation_requirement, explicit=language)
         
-        self.llm = llm_client or LLMClient()
-        self.zep_tools = zep_tools or ZepToolsService()
+        if llm_client is not None:
+            self.llm = llm_client
+        else:
+            # Modelo dedicado opcional para el informe (REPORT_LLM_*); si no está
+            # definido, LLMClient usa exactamente LLM_*.
+            self.llm = LLMClient(
+                api_key=getattr(Config, "REPORT_LLM_API_KEY", None) or None,
+                base_url=getattr(Config, "REPORT_LLM_BASE_URL", None) or None,
+                model=getattr(Config, "REPORT_LLM_MODEL_NAME", None) or None,
+            )
+        self.zep_tools = zep_tools or ZepToolsService(
+            llm_client=self.llm if llm_client is None and _uses_report_llm_override() else None
+        )
         
         # 工具定义
         self.tools = self._define_tools()

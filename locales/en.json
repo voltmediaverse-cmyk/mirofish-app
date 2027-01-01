@@ -856,5 +856,21 @@
     "chars": "chars",
     "profileN": "Profile {n}",
     "noReport": "No report"
+  },
+  "adminCosts": {
+    "title": "AI costs",
+    "tabUsers": "Users",
+    "tabCosts": "Costs",
+    "monthSpend": "Spend this month (USD)",
+    "allTimeSpend": "All-time spend (USD)",
+    "totalTokens": "Total tokens",
+    "byStage": "Breakdown by stage",
+    "recentRuns": "Latest runs",
+    "calls": "Calls",
+    "tokens": "Tokens",
+    "empty": "No usage recorded yet.",
+    "refresh": "Refresh",
+    "error": "Could not load costs.",
+    "coverageNote": "Includes AI calls made by the backend: fast-mode condensing, ontology, profiles, configuration, report and report chat. Simulation rounds and interviews run in a separate process that does not report tokens, so their cost is not included."
   }
 }

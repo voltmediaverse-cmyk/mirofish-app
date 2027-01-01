@@ -856,5 +856,21 @@
     "chars": "字符",
     "profileN": "角色 {n}",
     "noReport": "无报告"
+  },
+  "adminCosts": {
+    "title": "AI 成本",
+    "tabUsers": "用户",
+    "tabCosts": "成本",
+    "monthSpend": "本月花费 (USD)",
+    "allTimeSpend": "累计花费 (USD)",
+    "totalTokens": "总 Token 数",
+    "byStage": "按阶段统计",
+    "recentRuns": "最近运行",
+    "calls": "调用次数",
+    "tokens": "Token",
+    "empty": "暂无用量记录。",
+    "refresh": "刷新",
+    "error": "无法加载成本数据。",
+    "coverageNote": "包含后端发起的 AI 调用：快速模式压缩、本体、角色、配置、报告和报告对话。模拟轮次和采访在单独的进程中运行，该进程不报告 token，因此其成本未包含在内。"
   }
 }

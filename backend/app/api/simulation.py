@@ -8,6 +8,7 @@ import traceback
 from contextlib import nullcontext
 from flask import request, jsonify, send_file
 from ..services import plan_guard
+from ..services import llm_usage
 
 from . import simulation_bp
 from ..config import Config
@@ -575,8 +576,16 @@ def prepare_simulation():
         current_locale = get_locale()
 
         # 定义后台任务
+        usage_user_id = llm_usage.current_request_user_id()
+
         def run_prepare():
             set_locale(current_locale)
+            llm_usage.set_usage_context(
+                stage="profiles",
+                project_id=state.project_id,
+                simulation_id=simulation_id,
+                user_id=usage_user_id,
+            )
             try:
                 task_manager.update_task(
                     task_id,
@@ -1517,6 +1526,7 @@ def generate_profiles():
                 "error": t('api.noMatchingEntities')
             }), 400
         
+        llm_usage.set_usage_context(stage="profiles")
         generator = OasisProfileGenerator()
         profiles = generator.generate_profiles_from_entities(
             entities=filtered.entities,
@@ -1666,6 +1676,18 @@ def start_simulation():
                 simulation_id,
                 max_rounds,
             )
+
+        # Tope de rondas del plan (Pro: 60). Si no se pidió tope o se pidió uno
+        # mayor, se acota al máximo del plan. Admin queda sin tope.
+        capped_rounds = plan_guard.apply_plan_round_cap(max_rounds)
+        if capped_rounds != max_rounds:
+            logger.info(
+                "Tope de rondas del plan: simulación %s %s -> %s",
+                simulation_id,
+                max_rounds,
+                capped_rounds,
+            )
+        max_rounds = capped_rounds
 
         if platform not in ['twitter', 'reddit', 'parallel']:
             return jsonify({

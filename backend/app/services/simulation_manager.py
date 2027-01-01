@@ -339,6 +339,8 @@ class SimulationManager:
                 )
             
             # 传入graph_id以启用Zep检索功能，获取更丰富的上下文
+            from .llm_usage import set_usage_context
+            set_usage_context(stage="profiles", project_id=state.project_id, simulation_id=simulation_id)
             generator = OasisProfileGenerator(graph_id=state.graph_id)
             
             def profile_progress(current, total, msg):
@@ -418,6 +420,8 @@ class SimulationManager:
                     total=3
                 )
             
+            from .llm_usage import set_usage_context
+            set_usage_context(stage="config", project_id=state.project_id, simulation_id=simulation_id)
             config_generator = SimulationConfigGenerator()
             
             if progress_callback:

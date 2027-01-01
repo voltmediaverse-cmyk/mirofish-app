@@ -8,6 +8,7 @@ OASIS Agent Profile生成器
 3. 区分个人实体和抽象群体实体
 """
 
+import contextvars
 import json
 import random
 import time
@@ -16,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from openai import OpenAI
-from ..config import Config
+from ..config import Config, openai_client_kwargs
 from ..utils.logger import get_logger
 from ..utils.locale import get_language_instruction, get_locale, set_locale, t
 from ..utils.language import apply_language_directive, detect_content_language
@@ -559,10 +560,7 @@ class OasisProfileGenerator:
         if not self.api_key:
             raise ValueError("LLM_API_KEY 未配置")
         
-        self.client = OpenAI(
-            api_key=self.api_key,
-            base_url=self.base_url
-        )
+        self.client = OpenAI(**openai_client_kwargs(self.api_key, self.base_url))
         
         # Zep客户端用于检索丰富上下文
         self.zep_api_key = zep_api_key or Config.ZEP_API_KEY
@@ -893,6 +891,11 @@ class OasisProfileGenerator:
                 )
                 
                 content = extract_chat_completion_text(response)
+                try:
+                    from .llm_usage import record_response
+                    record_response(response, self.model_name)
+                except Exception:  # el medidor nunca debe romper una llamada
+                    pass
                 
                 # 检查是否被截断（finish_reason不是'stop'）
                 finish_reason = response.choices[0].finish_reason
@@ -1317,7 +1320,7 @@ class OasisProfileGenerator:
         with concurrent.futures.ThreadPoolExecutor(max_workers=parallel_count) as executor:
             # 提交所有任务
             future_to_entity = {
-                executor.submit(generate_single_profile, idx, entity): (idx, entity)
+                executor.submit(contextvars.copy_context().run, generate_single_profile, idx, entity): (idx, entity)
                 for idx, entity in enumerate(entities)
             }
             

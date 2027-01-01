@@ -18,7 +18,7 @@ from datetime import datetime
 
 from openai import OpenAI
 
-from ..config import Config
+from ..config import Config, openai_client_kwargs
 from ..utils.logger import get_logger
 from ..utils.locale import get_language_instruction, t
 from ..utils.language import apply_language_directive, detect_content_language
@@ -237,10 +237,7 @@ class SimulationConfigGenerator:
         if not self.api_key:
             raise ValueError("LLM_API_KEY 未配置")
         
-        self.client = OpenAI(
-            api_key=self.api_key,
-            base_url=self.base_url
-        )
+        self.client = OpenAI(**openai_client_kwargs(self.api_key, self.base_url))
     
     def generate_config(
         self,
@@ -575,6 +572,11 @@ class SimulationConfigGenerator:
                 )
                 
                 content = extract_chat_completion_text(response)
+                try:
+                    from .llm_usage import record_response
+                    record_response(response, self.model_name)
+                except Exception:  # el medidor nunca debe romper una llamada
+                    pass
                 finish_reason = response.choices[0].finish_reason
                 
                 # 检查是否被截断

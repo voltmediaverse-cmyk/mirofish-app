@@ -159,3 +159,24 @@ def check_interviews():
         "Mirá los planes: " + UPGRADE_URL,
         "interviews_require_pro",
     )
+
+
+def plan_max_rounds(user=None):
+    """Tope de rondas del plan actual (None = sin tope, p. ej. admin)."""
+    if auth_skipped():
+        return None
+    user = user or current_user()
+    return auth.PLAN_LIMITS[auth.effective_plan(user)]["max_rounds"]
+
+
+def apply_plan_round_cap(max_rounds):
+    """
+    Aplica el tope de rondas del plan (Pro: 60). Si no se pidió un tope o se pidió
+    uno mayor al permitido, se acota al máximo del plan. Admin no tiene tope.
+    """
+    cap = plan_max_rounds()
+    if cap is None:
+        return max_rounds
+    if max_rounds is None:
+        return int(cap)
+    return min(int(max_rounds), int(cap))

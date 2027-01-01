@@ -205,6 +205,8 @@ def _ensure_schema(conn: sqlite3.Connection, path: str) -> None:
         conn.executescript(_SCHEMA)
         _migrate_plan_constraint(conn)
         conn.executescript(_USAGE_SCHEMA)
+        from .llm_usage import LLM_USAGE_SCHEMA
+        conn.executescript(LLM_USAGE_SCHEMA)
         conn.commit()
         _initialized_paths.add(path)
 
@@ -574,7 +576,7 @@ PLAN_LIMITS = {
         "deep_mode": True,
         "interviews": True,
         "reuse_limit": None,
-        "max_rounds": None,
+        "max_rounds": 60,
     },
     "admin": {
         "simulations_limit": None,

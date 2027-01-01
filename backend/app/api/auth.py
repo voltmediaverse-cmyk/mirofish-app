@@ -253,3 +253,19 @@ def admin_upsert_user():
         return jsonify({"success": True, "created": False, "user": auth.public_user(user)}), 200
     except ValueError as exc:
         return _error(str(exc), 400, "invalid_request")
+
+
+@auth_bp.route("/admin/costs", methods=["GET"])
+def admin_costs():
+    """Medidor de tokens y costo USD de IA por simulación (solo admin)."""
+    denied = _require_admin()
+    if denied:
+        return denied
+    from ..services import llm_usage
+
+    try:
+        summary = llm_usage.costs_summary(recent_limit=30)
+    except Exception:
+        logger.exception("No se pudo calcular el resumen de costos")
+        return _error("No se pudo calcular el resumen de costos", 500, "costs_unavailable")
+    return jsonify({"success": True, **summary})

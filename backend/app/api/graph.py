@@ -324,6 +324,8 @@ def generate_ontology():
         
         # 创建项目
         project = ProjectManager.create_project(name=project_name)
+        from ..services.llm_usage import set_usage_context
+        set_usage_context(stage="ontology", project_id=project.project_id)
         project.simulation_requirement = simulation_requirement
         project.fast_mode = fast_mode
         logger.info(f"创建项目: {project.project_id}")
@@ -362,6 +364,7 @@ def generate_ontology():
         original_text_length = len(all_text)
         condensed = False
         if fast_mode:
+            set_usage_context(stage="condense", project_id=project.project_id)
             condensed_text, condensed = maybe_condense(all_text, True, simulation_requirement)
             if condensed:
                 all_text = condensed_text
@@ -379,6 +382,7 @@ def generate_ontology():
         
         # 生成本体
         logger.info("调用 LLM 生成本体定义...")
+        set_usage_context(stage="ontology", project_id=project.project_id)
         generator = OntologyGenerator()
         ontology = generator.generate(
             document_texts=document_texts,
