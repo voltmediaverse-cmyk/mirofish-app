@@ -577,12 +577,16 @@ def prepare_simulation():
 
         # 定义后台任务
         usage_user_id = llm_usage.current_request_user_id()
+        # Capturar antes del hilo: dentro de run_prepare, `state` se reasigna más
+        # abajo (state = manager.get_simulation(...)), así que leer state.project_id
+        # ahí provocaba UnboundLocalError y la preparación quedaba en "pending".
+        usage_project_id = state.project_id
 
         def run_prepare():
             set_locale(current_locale)
             llm_usage.set_usage_context(
                 stage="profiles",
-                project_id=state.project_id,
+                project_id=usage_project_id,
                 simulation_id=simulation_id,
                 user_id=usage_user_id,
             )
